@@ -7,10 +7,10 @@ Klavier, das MIDI über USB sendet.
 ## Starten
 
 ```sh
-npm install
-npm run dev      # Entwicklung
-npm test         # Tests
-npm run build    # Typprüfung und Build nach dist/
+pnpm install
+pnpm dev          # Entwicklung
+pnpm test         # Tests
+pnpm build        # Typprüfung und Build nach dist/
 ```
 
 ## Klavier verbinden
