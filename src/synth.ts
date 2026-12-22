@@ -83,6 +83,11 @@ export class Synth {
     }
   }
 
+  /** Dämpft alles, was noch klingt. */
+  silence(now: number): void {
+    for (const [voice, tone] of this.tones) if (!tone.damped) this.damp(voice, now, now)
+  }
+
   private damp(voice: Voice, at: number, now: number): void {
     const tone = this.tones.get(voice)!
     const when = this.context!.currentTime + Math.max(0, LEAD - (now - at))

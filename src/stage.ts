@@ -19,13 +19,14 @@ export class Stage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly header: HTMLElement,
+    signal: AbortSignal,
   ) {
     this.ctx = canvas.getContext('2d', { alpha: false })!
     this.scene = this.measure()
     const observer = new ResizeObserver(() => (this.scene = this.measure()))
     observer.observe(canvas)
     observer.observe(header)
-    this.reducedMotion.addEventListener('change', () => (this.scene = this.measure()))
+    this.reducedMotion.addEventListener('change', () => (this.scene = this.measure()), { signal })
   }
 
   draw(visual: Visual, voices: readonly Voice[], time: number, dt: number): void {

@@ -1,9 +1,6 @@
-:root {
+.game {
   /* Höhe der gezeichneten Klaviatur, siehe GameView.measure */
   --keyboard: calc(max(84px, min(11.5vw, 24dvh)) + 4px);
-}
-
-body {
   padding-bottom: var(--keyboard);
 }
 

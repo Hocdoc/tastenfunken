@@ -25,7 +25,8 @@ USB-Kabel anstecken, Klavier einschalten, auf „Klavier verbinden“ klicken un
 den Zugriff erlauben. Beim nächsten Mal verbindet sich die App von selbst.
 
 Wahlweise geht es mit „Über Bluetooth verbinden“ ohne Kabel, zum Beispiel mit Chrome
-auf Android. Das Klavier muss nach jedem Laden der Seite neu ausgewählt werden. Es darf
+auf Android. Beim Wechsel zwischen Visualisierung und Spielen bleibt es verbunden, nach
+dem Schließen oder Neuladen der Seite muss man es wieder auswählen. Es darf
 nicht in den Bluetooth-Einstellungen gekoppelt sein, das blockiert die Verbindung. Ist
 Bluetooth am adsilent 2 ausgeschaltet, TON und PLAY beim Einschalten gedrückt halten.
 

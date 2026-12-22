@@ -35,6 +35,10 @@ body {
   overflow: hidden;
 }
 
+main:focus {
+  outline: 0;
+}
+
 #stage {
   position: fixed;
   inset: 0;

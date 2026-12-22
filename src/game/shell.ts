@@ -1,14 +1,13 @@
-import '@fontsource-variable/bricolage-grotesque'
-import '../style.css'
-import './game.css'
-import { PALETTES } from '../color'
+import { PALETTES, type Palette } from '../color'
+import { setUpFullscreen } from '../fullscreen'
 import { setUpHeader } from '../header'
-import { createIcon, setIcon, setLabel } from '../icon'
+import { createIcon } from '../icon'
 import { parseMidi, type MidiMessage } from '../midi-message'
-import { Piano, type PianoStatus } from '../piano'
+import type { PageContext } from '../page'
+import type { Piano, PianoStatus } from '../piano'
 import { listenToComputerKeyboard, listenToPointer, type KeySurface } from '../play-input'
 import { PALETTE_KEY, recall, remember } from '../storage'
-import { Synth } from '../synth'
+import type { Synth } from '../synth'
 import { Voices } from '../voices'
 import { keepAwake } from '../wake-lock'
 import { HIGHEST, LOWEST } from './levels'
@@ -19,7 +18,9 @@ const SVG = 'http://www.w3.org/2000/svg'
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
 /** Die in der Visualisierung gewählte Farbwelt */
-export const palette = PALETTES.find((p) => p.id === recall(PALETTE_KEY)) ?? PALETTES[0]!
+export function chosenPalette(): Palette {
+  return PALETTES.find((p) => p.id === recall(PALETTE_KEY)) ?? PALETTES[0]!
+}
 
 export interface MenuLevel {
   id: string
@@ -37,6 +38,7 @@ export interface Outcome {
 }
 
 interface Options<L extends MenuLevel> {
+  palette: Palette
   canvas: HTMLCanvasElement
   surface: KeySurface
   levels: readonly L[]
@@ -53,18 +55,20 @@ export class Shell<L extends MenuLevel> {
   /** Töne, die das Spiel selbst beisteuert */
   readonly backing = new Voices()
   private backingEnds: { note: number; at: number }[] = []
-  private readonly synth = new Synth()
+  private readonly synth: Synth
   private readonly piano: Piano
   private readonly options: Options<L>
   private current: L | null = null
 
-  constructor(options: Options<L>) {
+  constructor({ piano, synth, signal }: PageContext, options: Options<L>) {
     this.options = options
+    this.synth = synth
+    this.piano = piano
     const playOnScreen = (message: MidiMessage) => this.play(message, now(), true)
-    listenToComputerKeyboard(playOnScreen)
+    listenToComputerKeyboard(playOnScreen, signal)
     listenToPointer(options.canvas, options.surface, playOnScreen)
 
-    this.piano = new Piano(
+    piano.attach(
       (data, time) => {
         const message = parseMidi(data)
         // Das Klavier klingt selbst, die App spielt nur ihre eigenen Töne dazu.
@@ -72,20 +76,16 @@ export class Shell<L extends MenuLevel> {
       },
       (status) => this.showStatus(status),
     )
-    this.showStatus(this.piano.status)
-    void this.piano.reconnect()
     $('connect-game').addEventListener('click', () => void this.piano.connectUsb())
     $('connect-bluetooth').addEventListener('click', () => void this.piano.connectBluetooth())
 
     $('quit').addEventListener('click', () => this.quit())
-    addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') this.quit()
-    })
+    addEventListener('keydown', (event) => event.key === 'Escape' && this.quit(), { signal })
+    signal.addEventListener('abort', () => synth.silence(now()))
     $('again').addEventListener('click', () => this.last && this.start(this.last))
-    setUpFullscreen()
-    setUpHeader()
+    setUpFullscreen($<HTMLButtonElement>('fullscreen'), signal)
+    setUpHeader(signal)
     this.showMenu()
-    this.synth.prepare()
   }
 
   /** Einmal je Bild aufrufen. */
@@ -202,7 +202,7 @@ export class Shell<L extends MenuLevel> {
         stars.role = 'img'
         stars.ariaLabel = `${best?.stars ?? 0} von 3 Sternen`
         stars.append(...starsOf(best?.stars ?? 0))
-        button.append(play, name, hint, previewOf(level), stars)
+        button.append(play, name, hint, previewOf(level, this.options.palette), stars)
         button.addEventListener('click', () => this.start(level))
         const item = document.createElement('li')
         item.append(button)
@@ -227,9 +227,10 @@ export function option(id: string, key: string, apply: (on: boolean) => void): v
 }
 
 /** Bildschleife. Im Hintergrund hält der Browser sie an, das Spiel pausiert dann. */
-export function animate(draw: (time: number, dt: number) => void): void {
+export function animate(signal: AbortSignal, draw: (time: number, dt: number) => void): void {
   let last = now()
   const frame = () => {
+    if (signal.aborted) return
     const time = now()
     const dt = Math.min(0.05, time - last)
     last = time
@@ -260,7 +261,7 @@ function starsOf(count: number): SVGSVGElement[] {
   })
 }
 
-function previewOf(level: MenuLevel): SVGSVGElement {
+function previewOf(level: MenuLevel, palette: Palette): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg')
   svg.classList.add('preview')
   svg.setAttribute('viewBox', '0 0 120 44')
@@ -276,17 +277,4 @@ function previewOf(level: MenuLevel): SVGSVGElement {
     svg.append(dot)
   }
   return svg
-}
-
-function setUpFullscreen(): void {
-  const button = $<HTMLButtonElement>('fullscreen')
-  button.hidden = !document.fullscreenEnabled
-  button.addEventListener('click', () => {
-    void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
-  })
-  document.addEventListener('fullscreenchange', () => {
-    const full = document.fullscreenElement !== null
-    setIcon(button, full ? 'shrink' : 'expand')
-    setLabel(button, full ? 'Vollbild beenden' : 'Vollbild')
-  })
 }

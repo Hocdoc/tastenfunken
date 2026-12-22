@@ -14,7 +14,7 @@ export interface KeySurface {
 type Send = (message: MidiMessage) => void
 
 /** Spielen ohne Klavier: mit der Computertastatur. */
-export function listenToComputerKeyboard(send: Send): void {
+export function listenToComputerKeyboard(send: Send, signal: AbortSignal): void {
   const down = new Map<string, number>()
   addEventListener('keydown', (event) => {
     // In einem offenen Fenster wird getippt, nicht gespielt.
@@ -25,15 +25,15 @@ export function listenToComputerKeyboard(send: Send): void {
     const note = 60 + index
     down.set(event.code, note)
     send({ type: 'noteOn', note, velocity: event.shiftKey ? 1 : 0.65 })
-  })
+  }, { signal })
   const release = (code: string) => {
     const note = down.get(code)
     if (note === undefined) return
     down.delete(code)
     send({ type: 'noteOff', note })
   }
-  addEventListener('keyup', (event) => release(event.code))
-  addEventListener('blur', () => [...down.keys()].forEach(release))
+  addEventListener('keyup', (event) => release(event.code), { signal })
+  addEventListener('blur', () => [...down.keys()].forEach(release), { signal })
 }
 
 /** Spielen ohne Klavier: mit Maus oder Finger auf der gezeichneten Klaviatur. */

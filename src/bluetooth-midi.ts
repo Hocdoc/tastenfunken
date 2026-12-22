@@ -24,7 +24,7 @@ export class BluetoothMidi {
     private readonly onMessage: (data: Uint8Array, time: number) => void,
     private readonly onStatus: () => void,
   ) {
-    // Das Klavier nimmt nur eine Verbindung an. Beim Seitenwechsel muss sie frei werden.
+    // Das Klavier nimmt nur eine Verbindung an. Beim Schließen der Seite muss sie frei werden.
     addEventListener('pagehide', () => this.release())
   }
 

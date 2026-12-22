@@ -30,13 +30,23 @@ export class Piano {
   private readonly usb: WebMidi
   private readonly bluetooth: BluetoothMidi
 
-  constructor(onMessage: (data: Uint8Array, time: number) => void, onStatus: (status: PianoStatus) => void) {
-    const notify = () => onStatus(this.status)
-    this.usb = new WebMidi(onMessage, notify)
+  private onMessage: (data: Uint8Array, time: number) => void = () => {}
+  private onStatus: (status: PianoStatus) => void = () => {}
+
+  constructor() {
+    const notify = () => this.onStatus(this.status)
+    this.usb = new WebMidi((data, time) => this.onMessage(data, time), notify)
     this.bluetooth = new BluetoothMidi((data, time) => {
       // Hängt das Klavier zugleich am Kabel, käme sonst jeder Ton doppelt.
-      if (this.usb.status.state !== 'connected') onMessage(data, time)
+      if (this.usb.status.state !== 'connected') this.onMessage(data, time)
     }, notify)
+  }
+
+  /** Verbindet das Klavier mit der gezeigten Seite und meldet ihr sofort den Stand. */
+  attach(onMessage: (data: Uint8Array, time: number) => void, onStatus: (status: PianoStatus) => void): void {
+    this.onMessage = onMessage
+    this.onStatus = onStatus
+    onStatus(this.status)
   }
 
   get status(): PianoStatus {

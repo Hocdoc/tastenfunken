@@ -14,7 +14,7 @@ export function dropBelow(button: HTMLElement, menu: HTMLElement): void {
  * Bedienleiste für kleine Bildschirme: Alles, was man nicht ständig braucht, zieht in das
  * Menü `#more` um. Auf großen Bildschirmen steht es wieder in der Leiste.
  */
-export function setUpHeader(): void {
+export function setUpHeader(signal: AbortSignal): void {
   const byId = (id: string) => document.getElementById(id)
   const more = byId('more')!
   const secondary = document.querySelector<HTMLElement>('.secondary')!
@@ -46,7 +46,7 @@ export function setUpHeader(): void {
     }
   }
   arrange()
-  compact.addEventListener('change', arrange)
+  compact.addEventListener('change', arrange, { signal })
 
   dropBelow(byId('more-button')!, more)
   more.addEventListener('click', (event) => {
