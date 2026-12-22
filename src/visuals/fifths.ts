@@ -1,5 +1,5 @@
 import { chordName, FIFTHS, NOTE_NAMES } from '../chord'
-import { drawGlow, noteColor } from '../color'
+import { drawLight, EMBER } from '../color'
 import { FIRST_NOTE } from '../keyboard-layout'
 import type { Frame, Visual } from './visual'
 
@@ -22,6 +22,7 @@ function angleOf(pitchClass: number): number {
  * Akkordart ihre eigene Figur. Innen liegen die tiefen, außen die hohen Töne.
  */
 export class Fifths implements Visual {
+  readonly palette = EMBER
   private echoes: Shape[] = []
   private current: Shape | null = null
 
@@ -34,7 +35,7 @@ export class Fifths implements Visual {
     const classes = FIFTHS.filter((pc) => audible.some((v) => v.note % 12 === pc))
     this.track(classes, audible.length ? audible[audible.length - 1]!.note : 60, time)
 
-    ctx.strokeStyle = 'rgba(190, 204, 236, 0.22)'
+    ctx.strokeStyle = 'rgba(214, 210, 204, 0.2)'
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.arc(cx, cy, radius, 0, Math.PI * 2)
@@ -45,15 +46,15 @@ export class Fifths implements Visual {
       const age = (time - echo.time) / ECHO_SECONDS
       const r = calm ? radius : radius * (1 + age * 0.5)
       this.outline(ctx, echo.classes, cx, cy, r)
-      ctx.strokeStyle = noteColor(echo.note, 0.4 * (1 - age))
+      ctx.strokeStyle = this.palette.color(echo.note, 0.4 * (1 - age))
       ctx.lineWidth = 1.5
       ctx.stroke()
     }
     if (this.current && classes.length > 1) {
       this.outline(ctx, classes, cx, cy, radius)
-      ctx.fillStyle = noteColor(this.current.note, 0.14)
+      ctx.fillStyle = this.palette.color(this.current.note, 0.14)
       ctx.fill()
-      ctx.strokeStyle = noteColor(this.current.note, 0.9)
+      ctx.strokeStyle = this.palette.color(this.current.note, 0.9)
       ctx.lineWidth = 2.5
       ctx.lineJoin = 'round'
       ctx.stroke()
@@ -63,8 +64,8 @@ export class Fifths implements Visual {
       const r = radius * (0.25 + 0.75 * Math.min(1, Math.max(0, (v.note - FIRST_NOTE) / 87)))
       const x = cx + Math.cos(angle) * r
       const y = cy + Math.sin(angle) * r
-      drawGlow(ctx, v.note, x, y, radius * (0.08 + 0.16 * v.level), 0.3 + v.level)
-      drawGlow(ctx, v.note, cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, radius * 0.12, v.level)
+      drawLight(ctx, this.palette.glow(v.note), x, y, radius * (0.16 + 0.24 * v.level), 0.3 + v.level)
+      drawLight(ctx, this.palette.glow(v.note), cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, radius * 0.2, v.level)
     }
     ctx.globalCompositeOperation = 'source-over'
 
@@ -74,7 +75,7 @@ export class Fifths implements Visual {
     for (const pc of FIFTHS) {
       const active = classes.includes(pc)
       ctx.font = `${active ? 700 : 500} ${labelSize}px ${FONT}`
-      ctx.fillStyle = active ? '#f4ecd8' : 'rgba(200, 211, 240, 0.65)'
+      ctx.fillStyle = active ? '#f4ecd8' : 'rgba(200, 196, 190, 0.65)'
       const r = radius + labelSize * 1.25
       ctx.fillText(NOTE_NAMES[pc]!, cx + Math.cos(angleOf(pc)) * r, cy + Math.sin(angleOf(pc)) * r)
     }
@@ -84,7 +85,7 @@ export class Fifths implements Visual {
       ctx.font = `700 ${Math.max(20, radius * 0.2)}px ${FONT}`
       ctx.lineWidth = 6
       ctx.lineJoin = 'round'
-      ctx.strokeStyle = 'rgba(16, 25, 62, 0.75)'
+      ctx.strokeStyle = 'rgba(4, 4, 8, 0.75)'
       ctx.strokeText(chord, cx, cy)
       ctx.fillStyle = '#f4ecd8'
       ctx.fillText(chord, cx, cy)

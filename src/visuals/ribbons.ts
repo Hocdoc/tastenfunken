@@ -1,23 +1,51 @@
-import { drawGlow, noteColor } from '../color'
+import { GOLD } from '../color'
 import { keyFor } from '../keyboard-layout'
 import type { Voice } from '../voices'
-import type { Frame, Visual } from './visual'
+import { Dust } from './dust'
+import type { Frame, Scene, Visual } from './visual'
 
-const SECONDS_ON_SCREEN = 6
+const SECONDS_ON_SCREEN = 4.5
+/** Lichthof um die Balken: Überstand in Pixeln und Deckkraft */
+const HALO: [number, number][] = [
+  [1.5, 0.16],
+  [4, 0.09],
+  [7, 0.06],
+  [11, 0.04],
+  [16, 0.025],
+  [22, 0.015],
+]
 
 /**
- * Die Töne steigen als Band aus den Tasten auf. Breiter Teil: Taste gedrückt.
- * Schmaler Teil: Taste losgelassen, der Ton klingt durch das Haltepedal weiter.
+ * Glühende Balken steigen aus den Tasten auf und kühlen dabei ab, umwirbelt von
+ * Goldstaub. Breiter Teil: Taste gedrückt. Schmaler Teil: Der Ton klingt durch
+ * das Haltepedal weiter.
  */
 export class Ribbons implements Visual {
+  readonly palette = GOLD
   private readonly voices = new Set<Voice>()
+  private readonly dust = new Dust()
+  private readonly fills = new Map<number, CanvasGradient>()
+  private fillsFor = 0
 
-  draw({ ctx, time, voices, layout, floor }: Frame): void {
+  noteOn(voice: Voice, { layout, floor, calm, detail }: Scene): void {
+    const { center, width } = keyFor(layout, voice.note)
+    const amount = detail * (calm ? 0.2 : 1)
+    const unit = floor / 640
+    this.dust.emitMotes(voice.note, center, floor, width, (50 + 190 * voice.velocity) * amount, voice.velocity, unit)
+    if (!calm) this.dust.emitWisps(voice.note, center, floor, 2 + Math.round(voice.velocity * 4), voice.velocity, unit)
+  }
+
+  draw({ ctx, time, dt, voices, layout, floor, calm, detail }: Frame): void {
     for (const voice of voices) this.voices.add(voice)
-
     const speed = floor / SECONDS_ON_SCREEN
     const y = (t: number) => floor - (time - t) * speed
+    const unit = floor / 640
 
+    // Feine Linien an jedem C geben dem Auge Halt.
+    ctx.fillStyle = 'rgba(255, 236, 200, 0.07)'
+    for (const key of layout.keys) if (key.note % 12 === 0) ctx.fillRect(key.x, 0, 1, floor)
+
+    ctx.globalCompositeOperation = 'lighter'
     for (const voice of this.voices) {
       const end = voice.ended ?? time
       if (y(end) < 0) {
@@ -25,25 +53,65 @@ export class Ribbons implements Visual {
         continue
       }
       const key = keyFor(layout, voice.note)
-      const width = Math.max(3, key.width * (key.black ? 1 : 0.72))
+      const width = Math.max(4, key.width * (key.black ? 1.05 : 0.8))
+      const x = key.center - width / 2
       const top = y(voice.start)
-      const keyEnd = y(voice.released ?? time)
+      const bottom = y(voice.released ?? time)
+      // Kleine Lücke, damit schnelle Wiederholungen getrennt bleiben.
+      const height = Math.max(4, bottom - top - 2)
+      const strength = 0.7 + 0.3 * voice.velocity
 
-      if (y(end) > keyEnd) {
-        ctx.fillStyle = noteColor(voice.note, 0.35)
-        ctx.fillRect(key.center - width * 0.14, keyEnd, width * 0.28, y(end) - keyEnd)
+      ctx.fillStyle = this.fill(ctx, voice.note, floor)
+      if (y(end) > bottom) {
+        ctx.globalAlpha = 0.3 * strength
+        ctx.fillRect(key.center - 1, bottom, 2, y(end) - bottom)
+        ctx.globalAlpha = 0.08 * strength
+        ctx.fillRect(key.center - 4, bottom, 8, y(end) - bottom)
       }
-      ctx.fillStyle = noteColor(voice.note, 0.35 + 0.65 * voice.velocity)
+      for (const [grow, alpha] of HALO) {
+        ctx.globalAlpha = alpha * strength
+        ctx.beginPath()
+        ctx.roundRect(x - grow, top - grow, width + grow * 2, height + grow * 2, width * 0.35 + grow)
+        ctx.fill()
+      }
+      // Der Balken selbst deckt, sonst kippt das Gold durch die Addition ins Grüngelbe.
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.globalAlpha = strength
       ctx.beginPath()
-      ctx.roundRect(key.center - width / 2, top, width, Math.max(3, keyEnd - top), Math.min(width / 2, 5))
+      ctx.roundRect(x, top, width, height, Math.min(width * 0.35, height / 2))
       ctx.fill()
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'lighter'
     }
 
-    ctx.globalCompositeOperation = 'lighter'
+    // Solange die Taste liegt, rieselt weiter Staub aus der Glut.
     for (const voice of voices) {
+      if (voice.released !== null) continue
+      const expected = dt * detail * (calm ? 6 : 40 + 100 * voice.level)
+      const count = Math.floor(expected) + (Math.random() < expected % 1 ? 1 : 0)
       const { center, width } = keyFor(layout, voice.note)
-      drawGlow(ctx, voice.note, center, floor, 24 + width * 3, voice.level * 0.9)
+      this.dust.emitMotes(voice.note, center, floor, width, count, 0.25 + 0.3 * voice.level, unit)
     }
+    this.dust.draw(ctx, this.palette, time, dt, unit)
     ctx.globalCompositeOperation = 'source-over'
+  }
+
+  /** Farbverlauf über die ganze Höhe: unten weißglühend, dann in der Farbe des Tons, oben verblassend. */
+  private fill(ctx: CanvasRenderingContext2D, note: number, floor: number): CanvasGradient {
+    if (this.fillsFor !== floor) {
+      this.fills.clear()
+      this.fillsFor = floor
+    }
+    let gradient = this.fills.get(note)
+    if (!gradient) {
+      gradient = ctx.createLinearGradient(0, floor, 0, 0)
+      gradient.addColorStop(0, '#fffbe9')
+      gradient.addColorStop(0.05, '#fff0bd')
+      gradient.addColorStop(0.2, this.palette.color(note))
+      gradient.addColorStop(0.7, this.palette.color(note, 0.85))
+      gradient.addColorStop(1, this.palette.color(note, 0))
+      this.fills.set(note, gradient)
+    }
+    return gradient
   }
 }

@@ -1,4 +1,4 @@
-import { drawGlow, noteColor } from '../color'
+import { GOLD } from '../color'
 import { FIRST_NOTE, keyFor, type Key } from '../keyboard-layout'
 import type { Voice } from '../voices'
 import type { Frame, Visual } from './visual'
@@ -12,6 +12,7 @@ function stringLength(t: number): number {
 
 /** 88 Saiten wie im Flügel. Angeschlagene Saiten schwingen aus. */
 export class Strings implements Visual {
+  readonly palette = GOLD
   draw({ ctx, time, voices, layout, floor, top, calm }: Frame): void {
     const height = floor - top
     const topOf = (key: Key) => floor - height * stringLength(key.center / layout.width)
@@ -33,7 +34,7 @@ export class Strings implements Visual {
       if (sounding.has(key.note)) continue
       // Bass-Saiten sind mit Kupfer umsponnen, die übrigen aus blankem Stahl.
       const wound = key.note < 47
-      ctx.strokeStyle = wound ? 'rgba(214, 140, 92, 0.5)' : 'rgba(190, 204, 236, 0.32)'
+      ctx.strokeStyle = wound ? 'rgba(196, 116, 66, 0.42)' : 'rgba(206, 204, 214, 0.22)'
       ctx.lineWidth = wound ? 1.6 : 1
       ctx.beginPath()
       ctx.moveTo(key.center, topOf(key))
@@ -41,6 +42,7 @@ export class Strings implements Visual {
       ctx.stroke()
     }
 
+    ctx.globalCompositeOperation = 'lighter'
     for (const [note, voice] of sounding) {
       const key = keyFor(layout, note)
       const { center } = key
@@ -58,14 +60,13 @@ export class Strings implements Visual {
       }
 
       // Das Auge sieht eine schwingende Saite als unscharfen Bauch.
-      ctx.fillStyle = noteColor(voice.note, 0.12 + 0.2 * voice.level)
+      ctx.fillStyle = this.palette.color(voice.note, 0.12 + 0.2 * voice.level)
       ctx.beginPath()
       trace((s) => amplitude * Math.sin(Math.PI * s))
       trace((s) => -amplitude * Math.sin(Math.PI * s), true)
       ctx.fill()
 
-      ctx.strokeStyle = noteColor(voice.note, 0.5 + 0.5 * voice.level)
-      ctx.lineWidth = 1.4 + voice.level * 1.6
+      ctx.strokeStyle = this.palette.color(voice.note)
       ctx.beginPath()
       trace((s) =>
         calm
@@ -74,8 +75,14 @@ export class Strings implements Visual {
             (0.75 * Math.sin(Math.PI * s) * Math.sin(phase) +
               0.25 * Math.sin(2 * Math.PI * s) * Math.sin(phase * 2)),
       )
-      ctx.stroke()
-      drawGlow(ctx, voice.note, center, floor, 40, voice.level)
+      // Drei Striche übereinander ergeben einen leuchtenden Draht.
+      for (const [extra, alpha] of [[14, 0.1], [5, 0.25], [0, 1]] as const) {
+        ctx.globalAlpha = alpha * (0.4 + 0.6 * voice.level)
+        ctx.lineWidth = 1.4 + voice.level * (1.6 + extra)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
     }
+    ctx.globalCompositeOperation = 'source-over'
   }
 }

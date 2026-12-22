@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#10193e" />
+    <meta name="theme-color" content="#000000" />
     <meta name="description" content="Macht dein Klavierspiel sichtbar, live über MIDI." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>Tastenfunken</title>
@@ -21,6 +21,7 @@
         <button id="connect-again" type="button" hidden>Klavier verbinden</button>
         <button id="demo" type="button">Demo ansehen</button>
         <button id="fullscreen" type="button">Vollbild</button>
+        <button id="show-imprint" type="button">Impressum</button>
       </div>
     </header>
 
@@ -30,6 +31,18 @@
       <button id="connect" type="button">Klavier verbinden</button>
       <p class="hint">Kein Klavier zur Hand? Spiel <span class="has-keyboard">mit den Buchstaben A bis L oder</span> auf den gezeichneten Tasten unten.</p>
     </main>
+
+    <dialog id="imprint" aria-labelledby="imprint-title" closedby="any">
+      <h2 id="imprint-title">Impressum</h2>
+      <address>
+        Bernhard Berger<br />
+        6176 Völs<br />
+        <a href="mailto:bernhardberger3456@gmail.com">bernhardberger3456@gmail.com</a>
+      </address>
+      <form method="dialog">
+        <button>Schließen</button>
+      </form>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

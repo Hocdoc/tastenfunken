@@ -1,8 +1,7 @@
 :root {
-  --night: #10193e;
-  --dusk: #1d2b66;
+  --night: #000000;
   --ivory: #f4ecd8;
-  --steel: #c3cdec;
+  --steel: #bdb6ae;
   --brass: #ffc24a;
   --target: 32px;
 
@@ -32,7 +31,7 @@ body {
   grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   /* Höhe der gezeichneten Klaviatur, siehe Stage.measure */
-  padding-bottom: calc(max(52px, min(11.5vw, 24dvh)) + 5px);
+  padding-bottom: calc(max(52px, min(11.5vw, 24dvh)) + 4px);
   overflow: hidden;
 }
 
@@ -142,7 +141,7 @@ button:focus-visible {
   background: none;
   border: 0;
   text-decoration: underline;
-  text-decoration-color: rgb(195 205 236 / 0.45);
+  text-decoration-color: rgb(189 182 174 / 0.45);
   text-underline-offset: 0.3em;
 }
 
@@ -162,7 +161,7 @@ button:focus-visible {
   pointer-events: auto;
 }
 
-h2 {
+#welcome h2 {
   font-size: clamp(2.25rem, 1.4rem + 4vw, 4.25rem);
   font-weight: 700;
   line-height: 1;
@@ -218,7 +217,7 @@ h2 {
 }
 
 @media (max-height: 480px) {
-  h2 {
+  #welcome h2 {
     font-size: 1.75rem;
   }
 
@@ -232,6 +231,43 @@ h2 {
   #connect {
     min-height: 44px;
   }
+}
+
+#imprint {
+  margin: auto;
+  max-width: calc(100vw - 2.5rem);
+  padding: 1.5rem 1.75rem;
+  color: var(--ivory);
+  background: #1a171b;
+  border: 0;
+  border-radius: 6px;
+}
+
+#imprint::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+#imprint h2 {
+  font-size: 1.25rem;
+}
+
+#imprint address {
+  margin: 0.75rem 0 1.25rem;
+  font-style: normal;
+  line-height: 1.6;
+}
+
+#imprint a {
+  color: var(--brass);
+  overflow-wrap: anywhere;
+}
+
+#imprint button {
+  min-height: var(--target);
+  padding: 0 1rem;
+  background: none;
+  border: 1px solid var(--steel);
+  border-radius: 4px;
 }
 
 .visually-hidden {

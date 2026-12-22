@@ -1,3 +1,4 @@
+import type { Palette } from '../color'
 import type { KeyboardLayout } from '../keyboard-layout'
 import type { Voice } from '../voices'
 
@@ -11,6 +12,8 @@ export interface Scene {
   layout: KeyboardLayout
   /** Weniger Bewegung, weil das System es so vorgibt */
   calm: boolean
+  /** Anteil der Partikel, 0 bis 1. Sinkt auf langsamen Geräten. */
+  detail: number
 }
 
 export interface Frame extends Scene {
@@ -22,6 +25,8 @@ export interface Frame extends Scene {
 }
 
 export interface Visual {
+  /** Färbt auch das Licht auf der Klaviatur. */
+  readonly palette: Palette
   /** Wird bei jedem Anschlag aufgerufen, vor dem nächsten `draw`. */
   noteOn?(voice: Voice, scene: Scene): void
   draw(frame: Frame): void

@@ -1,4 +1,4 @@
-import { noteColor } from '../color'
+import { POLAR } from '../color'
 import { keyFor } from '../keyboard-layout'
 import type { Frame, Visual } from './visual'
 
@@ -15,7 +15,7 @@ function curtain(note: number): HTMLCanvasElement {
     const across = ctx.createLinearGradient(0, 0, 64, 0)
     for (let i = 0; i <= 8; i++) {
       const d = (i / 8 - 0.5) * 2
-      across.addColorStop(i / 8, noteColor(note, Math.exp(-d * d * 5) * (1 - d * d)))
+      across.addColorStop(i / 8, POLAR.color(note, Math.exp(-d * d * 5) * (1 - d * d)))
     }
     ctx.fillStyle = across
     ctx.fillRect(0, 0, 64, 256)
@@ -34,6 +34,7 @@ function curtain(note: number): HTMLCanvasElement {
 
 /** Ruhige Lichtvorhänge, die langsam aufziehen und lange nachleuchten. */
 export class Aurora implements Visual {
+  readonly palette = POLAR
   private readonly light = new Float32Array(128)
 
   draw({ ctx, time, dt, voices, layout, floor, width, calm }: Frame): void {
@@ -59,7 +60,7 @@ export class Aurora implements Visual {
         const lean = sway * Math.sin(t) * 0.09
         ctx.setTransform(base)
         ctx.transform(1, 0, -lean, 1, center, floor)
-        ctx.globalAlpha = Math.min(1, light * (0.6 - layer * 0.14))
+        ctx.globalAlpha = Math.min(1, light * (0.42 - layer * 0.1))
         const layerWidth = w * (0.8 + layer * 0.9)
         ctx.drawImage(curtain(note), -layerWidth / 2, -h, layerWidth, h)
       }

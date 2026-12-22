@@ -163,6 +163,8 @@ document.addEventListener('fullscreenchange', () => {
   fullscreenButton.textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild'
 })
 
+$('show-imprint').addEventListener('click', () => $<HTMLDialogElement>('imprint').showModal())
+
 // Bedienleiste ausblenden, solange gespielt und nichts bedient wird
 
 let lastInteraction = performance.now()
