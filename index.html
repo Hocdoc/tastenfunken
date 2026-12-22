@@ -18,6 +18,7 @@
       <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
       <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></symbol>
       <symbol id="icon-game" viewBox="0 0 24 24"><path d="M2 19h20v2H2zM5 15a2 2 0 1 1 0 .1M9.5 11a2 2 0 1 1 0 .1M16.5 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" /></symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M3 5.5h18v2H3zM3 11h18v2H3zM3 16.5h18v2H3z" /></symbol>
     </svg>
 
     <canvas id="stage" role="img" aria-label="Visualisierung der gespielten Töne über einer Klaviatur"></canvas>
@@ -29,17 +30,22 @@
       </fieldset>
       <div class="actions">
         <p id="status" role="status"></p>
-        <button id="connect-again" type="button" hidden>Klavier verbinden</button>
         <button id="stop" class="icon-button" type="button" aria-label="Wiedergabe beenden" title="Wiedergabe beenden" hidden><svg class="icon" aria-hidden="true"><use href="#icon-stop" /></svg></button>
         <button id="record" class="icon-button" type="button" aria-label="Aufnehmen" title="Aufnehmen"><svg class="icon" aria-hidden="true"><use href="#icon-record" /></svg><span id="record-time" hidden></span></button>
-        <button id="show-recordings" class="icon-button" type="button" aria-label="Meine Aufnahmen" title="Meine Aufnahmen"><svg class="icon" aria-hidden="true"><use href="#icon-list" /></svg></button>
-        <button id="demo" class="icon-button" type="button" title="Demo abspielen"><svg class="icon" aria-hidden="true"><use href="#icon-play" /></svg>Demo</button>
-        <button id="colors" class="icon-button" type="button" popovertarget="palettes" aria-label="Farben" title="Farben"><span class="swatch" aria-hidden="true"></span></button>
-        <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
-        <button id="games-button" class="icon-button" type="button" popovertarget="games"><svg class="icon" aria-hidden="true"><use href="#icon-game" /></svg>Spiele</button>
-        <button id="show-imprint" type="button">Impressum</button>
+        <button id="more-button" class="icon-button" type="button" popovertarget="more" aria-label="Menü" title="Menü"><svg class="icon" aria-hidden="true"><use href="#icon-menu" /></svg></button>
+        <div class="secondary">
+          <button id="connect-again" type="button" hidden>Klavier verbinden</button>
+          <button id="show-recordings" class="icon-button" type="button" aria-label="Meine Aufnahmen" title="Meine Aufnahmen"><svg class="icon" aria-hidden="true"><use href="#icon-list" /></svg></button>
+          <button id="demo" class="icon-button" type="button" title="Demo abspielen"><svg class="icon" aria-hidden="true"><use href="#icon-play" /></svg>Demo</button>
+          <button id="colors" class="icon-button" type="button" popovertarget="palettes" aria-label="Farben" title="Farben"><span class="swatch" aria-hidden="true"></span></button>
+          <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
+          <button id="games-button" class="icon-button" type="button" popovertarget="games"><svg class="icon" aria-hidden="true"><use href="#icon-game" /></svg>Spiele</button>
+          <button id="show-imprint" type="button">Impressum</button>
+        </div>
       </div>
     </header>
+
+    <div id="more" class="dropdown" popover></div>
 
     <fieldset id="palettes" class="dropdown" popover>
       <legend>Farben</legend>

@@ -209,14 +209,54 @@ button:focus-visible {
   }
 }
 
-@media (max-width: 640px) {
-  .actions {
-    gap: 0 0.5rem;
+.secondary {
+  display: contents;
+}
+
+.actions #more-button {
+  display: none;
+}
+
+/* Kleine Bildschirme: eine Zeile, alles Weitere im Menü. Umgeräumt wird in header.ts. */
+@media (max-width: 900px), (max-height: 480px) {
+  #controls {
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding-block: max(0.375rem, env(safe-area-inset-top)) 0.375rem;
   }
 
-  #picker {
-    order: 1;
-    flex-basis: 100%;
+  .actions {
+    flex-wrap: nowrap;
+    gap: 0 0.5rem;
+    min-width: 0;
+  }
+
+  #status {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions #more-button {
+    display: inline-flex;
+  }
+
+  .actions > .icon-button {
+    flex-shrink: 0;
+  }
+
+  /* Solange das Skript noch nicht umgeräumt hat, soll nichts aufblitzen. */
+  #controls > #picker,
+  .actions > .secondary {
+    display: none;
+  }
+}
+
+/* Neben Aufnahmezeit oder Stopp-Knopf bleibt hochkant kein Platz für den Namen des Klaviers. */
+@media (max-width: 480px) {
+  .recording #status,
+  .actions:has(#stop:not([hidden])) #status {
+    display: none;
   }
 }
 
@@ -473,6 +513,88 @@ a:focus-visible {
   background: #1a171b;
   border: 0;
   border-radius: 6px;
+}
+
+#more {
+  --height: min(39rem, 100dvh - 1rem);
+  width: min(17rem, 100vw - 1.5rem);
+}
+
+#more #picker {
+  display: grid;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid rgb(189 182 174 / 0.25);
+}
+
+#more #picker label {
+  border: 0;
+}
+
+#more #picker label:has(:checked) {
+  color: var(--brass);
+}
+
+#more .secondary {
+  display: grid;
+  align-content: start;
+}
+
+#more .secondary > button,
+#more .page-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--target);
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+/* Einträge ohne Symbol: Text auf einer Linie mit den anderen */
+#more .secondary > button:not(.icon-button),
+#more .page-link:not(:has(.icon)),
+#more #games a {
+  padding-left: 2.125rem;
+}
+
+/* Symbole ohne Text bekommen im Menü ihre Beschriftung. */
+#more .icon-button[aria-label]::after {
+  content: attr(aria-label);
+}
+
+#more #games-button {
+  display: none;
+}
+
+#more #games a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-block: 0;
+  font-size: 0;
+}
+
+#more #games strong {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Quer gehaltenes Handy: zwei Spalten, damit alles ohne Scrollen zu sehen ist. */
+@media (max-height: 480px) {
+  #more:popover-open:has(#picker) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.5rem;
+    width: 26rem;
+  }
+
+  #more #picker {
+    align-content: start;
+    margin: 0;
+    border: 0;
+  }
 }
 
 #games a {

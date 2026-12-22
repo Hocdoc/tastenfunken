@@ -17,6 +17,7 @@
       <symbol id="icon-hop" viewBox="0 0 24 24"><path d="M2 19h20v2H2zM5 15a2 2 0 1 1 0 .1M9.5 11a2 2 0 1 1 0 .1M16.5 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" /></symbol>
       <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
       <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M3 5.5h18v2H3zM3 11h18v2H3zM3 16.5h18v2H3z" /></symbol>
     </svg>
 
     <canvas id="stage" role="img" aria-label="Samen schweben in einen nächtlichen Garten und blühen mit dem richtigen Akkord auf"></canvas>
@@ -27,12 +28,17 @@
       <div class="actions">
         <p id="status" role="status"></p>
         <button id="quit" class="icon-button" type="button" title="Spiel beenden (Esc)" hidden><svg class="icon" aria-hidden="true"><use href="#icon-stop" /></svg>Beenden</button>
-        <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
-        <a class="page-link" href="./" title="Zur Visualisierung"><svg class="icon" aria-hidden="true"><use href="#icon-visual" /></svg>Visualisierung</a>
-        <a class="page-link" href="./huepfer.html" title="Zum Spiel Tastenhüpfer"><svg class="icon" aria-hidden="true"><use href="#icon-hop" /></svg>Tastenhüpfer</a>
-        <a class="page-link" href="./#impressum">Impressum</a>
+        <button id="more-button" class="icon-button" type="button" popovertarget="more" aria-label="Menü" title="Menü"><svg class="icon" aria-hidden="true"><use href="#icon-menu" /></svg></button>
+        <div class="secondary">
+          <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
+          <a class="page-link" href="./" title="Zur Visualisierung"><svg class="icon" aria-hidden="true"><use href="#icon-visual" /></svg>Visualisierung</a>
+          <a class="page-link" href="./huepfer.html" title="Zum Spiel Tastenhüpfer"><svg class="icon" aria-hidden="true"><use href="#icon-hop" /></svg>Tastenhüpfer</a>
+          <a class="page-link" href="./#impressum">Impressum</a>
+        </div>
       </div>
     </header>
+
+    <div id="more" class="dropdown" popover></div>
 
     <main id="menu">
       <div id="result" hidden>

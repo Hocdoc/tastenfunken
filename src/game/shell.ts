@@ -2,6 +2,7 @@ import '@fontsource-variable/bricolage-grotesque'
 import '../style.css'
 import './game.css'
 import { PALETTES } from '../color'
+import { setUpHeader } from '../header'
 import { createIcon, setIcon, setLabel } from '../icon'
 import { parseMidi, type MidiMessage } from '../midi-message'
 import { Piano, type PianoStatus } from '../piano'
@@ -82,6 +83,7 @@ export class Shell<L extends MenuLevel> {
     })
     $('again').addEventListener('click', () => this.last && this.start(this.last))
     setUpFullscreen()
+    setUpHeader()
     this.showMenu()
     this.synth.prepare()
   }

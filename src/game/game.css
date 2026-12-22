@@ -39,9 +39,22 @@ body {
 }
 
 /* Auf kleinen Bildschirmen gehört der Platz während des Laufs dem Spiel. */
-@media (max-width: 900px) {
-  .running .page-link {
+@media (max-width: 900px), (max-height: 480px) {
+  .running .actions #more-button {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .running h1,
+  .running #status {
+    display: none;
+  }
+
+  #score {
+    gap: 0.75rem;
+    font-size: 1.0625rem;
+    white-space: nowrap;
   }
 }
 

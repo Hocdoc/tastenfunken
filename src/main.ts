@@ -2,6 +2,7 @@ import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
 import { PALETTES } from './color'
 import { createDemo } from './demo'
+import { dropBelow, setUpHeader } from './header'
 import { setIcon, setLabel } from './icon'
 import { parseMidi, type MidiMessage } from './midi-message'
 import { Piano, type PianoStatus } from './piano'
@@ -126,17 +127,9 @@ palettes.addEventListener('change', (event) => {
   selectPalette(value)
   remember(PALETTE_KEY, value)
 })
-// Die Menüs klappen direkt unter ihrem Knopf auf.
-for (const [button, menu] of [
-  [colorsButton, palettes],
-  [$('games-button'), games],
-] as const) {
-  menu.addEventListener('beforetoggle', () => {
-    const { bottom, right } = button.getBoundingClientRect()
-    menu.style.setProperty('--below-button', `${bottom + 8}px`)
-    menu.style.right = `${Math.max(12, innerWidth - right - 60)}px`
-  })
-}
+dropBelow(colorsButton, palettes)
+dropBelow($('games-button'), games)
+setUpHeader()
 selectPalette(recall(PALETTE_KEY))
 
 // Verbindung zum Klavier
@@ -273,7 +266,7 @@ function updateControls(): void {
   const idle = performance.now() - lastInteraction > HIDE_CONTROLS_AFTER
   const busy = welcome.hidden && voices.all.length > 0
   const focused = controls.querySelector(':focus-visible') !== null
-  const choosing = palettes.matches(':popover-open') || games.matches(':popover-open')
+  const choosing = document.querySelector(':popover-open') !== null
   if (!idle || focused || choosing || !welcome.hidden) document.body.classList.remove('quiet')
   else if (busy) document.body.classList.add('quiet')
 }
