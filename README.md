@@ -67,6 +67,10 @@ ein neuer Ton springt auch in der Luft weiter.
 Über der Bahn läuft eine Notenzeile mit, jede Note steht genau über ihrer Münze. Sie lässt
 sich wie die Tastenhilfe im Menü abschalten.
 
+Bei den Liedern steht an jeder Münze der Finger der rechten Hand, 1 ist der Daumen, 5 der
+kleine Finger. Auf breiten Bildschirmen zeigt neben der Klaviatur eine Hand, welcher dran
+ist. Den Fingersatz gibt es auch im Klangwunder.
+
 Sterne und Rekorde liegen im `localStorage`, die Farben kommen aus der Visualisierung.
 Neue Lieder stehen in `src/game/levels.ts`, die Spielregeln in `src/game/run.ts`.
 

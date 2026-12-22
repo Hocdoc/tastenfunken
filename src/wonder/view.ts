@@ -1,4 +1,5 @@
 import { drawLight, type Palette } from '../color'
+import { drawFinger } from '../game/fingers'
 import { fitCanvas, FONT, GameKeyboard } from '../game/keyboard'
 import { SHARP_NAMES } from '../game/notation'
 import { drawAurora, drawStars, Pace, random } from '../game/sky'
@@ -6,6 +7,7 @@ import { drawChordStaff } from '../game/staff'
 import type { Key } from '../keyboard-layout'
 import type { KeySurface } from '../play-input'
 import { Dust } from '../visuals/dust'
+import { CHORD_FINGERS } from './chords'
 import type { Garden, Seed } from './garden'
 import { drawBud, drawPlant, plantColor } from './plants'
 
@@ -17,6 +19,8 @@ export interface GardenFrame {
   garden: Garden
   pressed: ReadonlySet<number>
   help: boolean
+  /** Fingersatz zeigen */
+  fingers: boolean
   notation: boolean
   /** Läuft ein Spiel? Sonst ist nur der Garten zu sehen. */
   playing: boolean
@@ -73,7 +77,7 @@ export class GardenView implements KeySurface {
     this.dust.emitWisps(this.palette, color, x, y, 2 + Math.round(4 * seed.power), 0.5, unit)
   }
 
-  draw({ garden, pressed, help, notation, playing, time, dt }: GardenFrame): void {
+  draw({ garden, pressed, help, fingers, notation, playing, time, dt }: GardenFrame): void {
     const { ctx, palette } = this
     const { width, height, keyboard } = this.geometry
     const calm = this.reducedMotion.matches
@@ -96,11 +100,15 @@ export class GardenView implements KeySurface {
     ctx.fillStyle = '#050409'
     ctx.fillRect(0, keyboard.floor, width, height)
     const { active } = garden
-    if (playing && active) this.drawTask(garden, active, notation, calm)
+    if (playing && active) this.drawTask(garden, active, notation, fingers, calm)
 
     const wanted = new Set(help && playing ? active?.tones : [])
     const color = active ? plantColor(active.chord) : 0
-    keyboard.draw(ctx, palette, pressed, (note) => (wanted.has(note) ? 0.9 : 0), time, active ? () => color : undefined)
+    const fingering =
+      fingers && playing && active
+        ? { keys: new Map(active.tones.map((tone, i) => [tone, CHORD_FINGERS[i]!])), onKeys: help }
+        : undefined
+    keyboard.draw(ctx, palette, pressed, (note) => (wanted.has(note) ? 0.9 : 0), time, active ? () => color : undefined, fingering)
   }
 
   private measure(): Geometry {
@@ -268,7 +276,7 @@ export class GardenView implements KeySurface {
   }
 
   /** Oben in der Mitte: was zu spielen ist, als Name, Töne und Noten */
-  private drawTask(garden: Garden, seed: Seed, notation: boolean, calm: boolean): void {
+  private drawTask(garden: Garden, seed: Seed, notation: boolean, fingers: boolean, calm: boolean): void {
     const { ctx, palette } = this
     const { width, top } = this.geometry
     const height = this.taskHeight()
@@ -276,7 +284,9 @@ export class GardenView implements KeySurface {
     const color = plantColor(seed.chord)
     const single = seed.tones.length === 1
     const name = single ? `Spiel ein ${this.shortName(seed)}` : seed.chord.name
-    const tones = single ? [] : seed.tones.map((tone) => ({ tone, label: SHARP_NAMES[tone % 12]! }))
+    const tones = single ? [] : seed.tones.map((tone, i) => ({ tone, label: SHARP_NAMES[tone % 12]!, finger: CHORD_FINGERS[i]! }))
+    const badge = height * 0.11
+    const badgeSpace = fingers ? badge * 2.3 : 0
     const next = garden.upcoming
     const after = next ? `dann ${single ? this.shortName(next) : next.chord.name}` : ''
 
@@ -288,7 +298,7 @@ export class GardenView implements KeySurface {
       return ctx.measureText(text).width
     }
     const space = height * 0.17
-    const tonesWidth = tones.reduce((sum, { label }) => sum + measure(toneFont, label) + space, 0)
+    const tonesWidth = tones.reduce((sum, { label }) => sum + measure(toneFont, label) + badgeSpace + space, 0)
     const textWidth = Math.max(measure(nameFont, name), tonesWidth + measure(afterFont, after))
     const gap = height * 0.095
     const staffWidth = notation ? gap * 9 : 0
@@ -310,12 +320,16 @@ export class GardenView implements KeySurface {
     ctx.fillStyle = palette.color(color)
     ctx.fillText(name, x, height * 0.34)
     // Die Töne leuchten auf, sobald sie erklingen.
-    ctx.font = toneFont
-    for (const { tone, label } of tones) {
+    for (const { tone, label, finger } of tones) {
+      ctx.font = toneFont
+      ctx.textAlign = 'left'
       ctx.fillStyle = found.has(tone % 12) ? palette.color(color) : 'rgba(244, 236, 216, 0.85)'
       ctx.fillText(label, x, height * 0.76)
-      x += ctx.measureText(label).width + space
+      x += ctx.measureText(label).width
+      if (fingers) drawFinger(ctx, finger, x + badge * 1.3, height * 0.75, badge)
+      x += badgeSpace + space
     }
+    ctx.textAlign = 'left'
     ctx.font = afterFont
     ctx.fillStyle = '#bdb6ae'
     ctx.fillText(after, x, height * 0.765)

@@ -1,3 +1,4 @@
+import type { Finger } from './fingers'
 import { Jump } from './jump'
 import { HIGHEST, LOWEST, type Level, type Tone } from './levels'
 
@@ -6,13 +7,15 @@ const WINDOW = 0.3
 const PRECISE = 0.09
 /** Zeit bis zur ersten Münze */
 export const LEAD_IN = 3
-const LEAD_OUT = 1.6
+/** So lange nach der letzten Münze erscheint das Ergebnis. */
+const LEAD_OUT = 1
 const MIN_RATE = 0.6
 /** Ab dieser Serie leuchtet die Welt voll. */
 const FULL_GLOW = 20
 
 export interface Coin {
   note: number
+  finger: Finger | undefined
   time: number
   /** Kleine Münzen liegen hinter langen Tönen und belohnen das Halten. */
   small: boolean
@@ -66,7 +69,6 @@ export class Run {
   /** Leuchten der Welt, 0 bis 1, folgt der Serie weich */
   glow = 0
   private readonly listener: Listener
-  private readonly end: number
   private targetRate = 1
   private missesInRow = 0
   private hitsInRow = 0
@@ -75,10 +77,9 @@ export class Run {
   constructor(level: Level, listener: Listener = {}) {
     this.level = level
     this.listener = listener
-    this.coins = level.melody.flatMap((tone) => coinsFor(tone))
+    // Hinter dem letzten Ton liegt nichts mehr, damit das Ergebnis gleich kommt.
+    this.coins = level.melody.flatMap((tone, i) => coinsFor(tone, i < level.melody.length - 1))
     this.mains = this.coins.filter((c) => !c.small)
-    const last = level.melody.at(-1)!
-    this.end = last.at + last.length + LEAD_OUT
   }
 
   get total(): number {
@@ -86,7 +87,8 @@ export class Run {
   }
 
   get finished(): boolean {
-    return this.time >= this.end
+    const last = this.mains.at(-1)!
+    return last.state !== 'waiting' && this.elapsed - last.settledAt > LEAD_OUT
   }
 
   get stars(): number {
@@ -192,10 +194,10 @@ export class Run {
 const SMALL_EVERY = 0.3
 const LONG_FROM = 1.1
 
-function coinsFor({ note, at, length }: Tone): Coin[] {
-  const coin = (time: number, small: boolean): Coin => ({ note, time, small, state: 'waiting', settledAt: 0 })
+function coinsFor({ note, at, length, finger }: Tone, trail: boolean): Coin[] {
+  const coin = (time: number, small: boolean): Coin => ({ note, finger, time, small, state: 'waiting', settledAt: 0 })
   const coins = [coin(at, false)]
-  if (length >= LONG_FROM) {
+  if (trail && length >= LONG_FROM) {
     for (let t = at + SMALL_EVERY; t < at + Math.min(length, 2.4) - SMALL_EVERY; t += SMALL_EVERY) coins.push(coin(t, true))
   }
   return coins

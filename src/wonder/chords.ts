@@ -1,3 +1,8 @@
+import type { Finger } from '../game/fingers'
+
+/** Dreiklänge in Grundstellung greift die rechte Hand mit Daumen, Mittelfinger und kleinem Finger. */
+export const CHORD_FINGERS: readonly Finger[] = [1, 3, 5]
+
 export interface Chord {
   /** Kurzform nach deutscher Schreibweise: Dur groß, Moll klein */
   short: string

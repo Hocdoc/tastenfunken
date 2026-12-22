@@ -1,4 +1,5 @@
 import { voiceOf } from '../demo'
+import type { Finger } from './fingers'
 
 /** Tonumfang des Spiels: C4 bis E5. Passt zu einer Kinderhand und zur Computertastatur. */
 export const LOWEST = 60
@@ -11,6 +12,7 @@ export interface Tone {
   length: number
   /** Notenwert in Vierteln */
   value: number
+  finger?: Finger
 }
 
 export interface Level {
@@ -34,8 +36,8 @@ export interface LevelInfo {
   create(random?: () => number): Level
 }
 
-/** „C4:1“ ist ein C4 mit einem Schlag Länge. */
-function parse(score: string, beat: number): Tone[] {
+/** „C4:1“ ist ein C4 mit einem Schlag Länge. fingers: Finger je Taste, wenn jede immer denselben hat */
+function parse(score: string, beat: number, fingers: Record<string, Finger> = {}): Tone[] {
   let beats = 0
   const semitones: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
   return score
@@ -48,6 +50,7 @@ function parse(score: string, beat: number): Tone[] {
         at: beats * beat,
         length: Number(length) * beat,
         value: Number(length),
+        finger: fingers[name],
       }
       beats += Number(length)
       return tone
@@ -101,6 +104,8 @@ const DUCKS: LevelInfo = {
       `C4:1 D4:1 E4:1 F4:1 | G4:2 G4:2 | A4:1 A4:1 A4:1 A4:1 | G4:4
        A4:1 A4:1 A4:1 A4:1 | G4:4 | F4:1 F4:1 F4:1 F4:1 | E4:2 E4:2 | D4:1 D4:1 D4:1 D4:1 | C4:4`,
       beat,
+      // Wie bei der Tonleiter: Nach dem E kommt der Daumen unter die Hand aufs F.
+      { C4: 1, D4: 2, E4: 3, F4: 1, G4: 2, A4: 3 },
     )
     const bass = parse(
       `C3:2 G3:2 | C3:2 G3:2 | F3:2 A3:2 | C3:2 G3:2 | F3:2 A3:2 | C3:2 G3:2
@@ -111,6 +116,35 @@ const DUCKS: LevelInfo = {
     return { ...this, exact: true, maxRate: 1, melody, bass, bars }
   },
 }
+
+const JOY: LevelInfo = {
+  id: 'freude',
+  name: 'Ode an die Freude',
+  hint: 'Beethoven, leicht',
+  create() {
+    // In G-Dur, damit auch der tiefste Ton im Spielumfang liegt.
+    const beat = 0.56
+    const opening = 'B4:1 B4:1 C5:1 D5:1 | D5:1 C5:1 B4:1 A4:1 | G4:1 G4:1 A4:1 B4:1'
+    const closing = `${opening} | A4:1.5 G4:0.5 G4:2`
+    const melody = parse(
+      `${opening} | B4:1.5 A4:0.5 A4:2 | ${closing}
+       A4:1 A4:1 B4:1 G4:1 | A4:1 B4:0.5 C5:0.5 B4:1 G4:1 | A4:1 B4:0.5 C5:0.5 B4:1 A4:1 | G4:1 A4:1 D4:2 | ${closing}`,
+      beat,
+      { D4: 1, G4: 1, A4: 2, B4: 3, C5: 4, D5: 5 },
+    )
+    const half = 'G3:2 D3:2 | G3:2 D3:2 | G3:2 D3:2'
+    const bass = parse(
+      `${half} | G3:2 D3:2 | ${half} | D3:2 G3:2
+       D3:2 G3:2 | D3:2 G3:2 | D3:2 G3:2 | E3:1 A3:1 D3:2 | ${half} | D3:2 G3:2`,
+      beat,
+    )
+    const bars = Array.from({ length: 15 }, (_, i) => (i + 1) * 4 * beat)
+    return { ...this, exact: true, maxRate: 1, melody, bass, bars }
+  },
+}
+
+/** Fingersatz zu den ersten acht Takten von „Für Elise“, Ton für Ton */
+const ELISE_FINGERS = '54 545243 1124 5124 5154 545243 1124 5132 1'.replaceAll(' ', '')
 
 const ELISE: LevelInfo = {
   id: 'elise',
@@ -128,11 +162,12 @@ const ELISE: LevelInfo = {
           const length = Math.min(n.length, end - n.step)
           return { note: n.note, at: n.step * step, length: length * step, value: length / 4 }
         })
-    return { ...this, exact: true, maxRate: 1, melody: cut('right'), bass: cut('left'), bars }
+    const melody = cut('right').map((tone, i) => ({ ...tone, finger: Number(ELISE_FINGERS[i]) as Finger }))
+    return { ...this, exact: true, maxRate: 1, melody, bass: cut('left'), bars }
   },
 }
 
-export const LEVELS: readonly LevelInfo[] = [FREE, DUCKS, ELISE]
+export const LEVELS: readonly LevelInfo[] = [FREE, DUCKS, JOY, ELISE]
 
 /** Leeres Level fürs Menü: Man kann schon hüpfen, es kommt aber nichts. */
 export const PLAYGROUND: Level = {

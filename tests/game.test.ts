@@ -39,7 +39,7 @@ test.each(LEVELS.map((l) => l.id))('%s: alle Münzen sind erreichbar, fehlerfrei
   expect(run.glow).toBeGreaterThan(0.9)
   // Auch die kleinen Münzen hinter langen Tönen bekommt, wer hält.
   expect(run.coins.filter((c) => c.state !== 'caught')).toEqual([])
-  expect(seconds).toBeGreaterThan(20)
+  expect(seconds).toBeGreaterThan(15)
   expect(seconds).toBeLessThan(75)
 })
 
@@ -140,4 +140,31 @@ test('Takte von „Alle meine Entchen“ sind mit je vier Vierteln gefüllt', ()
     const inside = melody.filter((t) => t.at >= edges[i]! - 1e-6 && t.at < edges[i + 1]! - 1e-6)
     expect(inside.reduce((sum, t) => sum + t.value, 0)).toBe(4)
   }
+})
+
+test('Takte der „Ode an die Freude“ sind mit je vier Vierteln gefüllt, auch in der Begleitung', () => {
+  const { melody, bass, bars } = level('freude')
+  const edges = [0, ...bars, Infinity]
+  for (const voice of [melody, bass]) {
+    for (let i = 0; i < edges.length - 1; i++) {
+      const inside = voice.filter((t) => t.at >= edges[i]! - 1e-6 && t.at < edges[i + 1]! - 1e-6)
+      expect(inside.reduce((sum, t) => sum + t.value, 0)).toBe(4)
+    }
+  }
+})
+
+test.each(['entchen', 'freude', 'elise'])('%s: der Fingersatz ist vollständig und greifbar', (id) => {
+  const { melody } = level(id)
+  melody.forEach(({ note, at, finger }, i) => {
+    expect([1, 2, 3, 4, 5]).toContain(finger)
+    const before = melody[i - 1]
+    // Zwei verschiedene Töne ohne Pause dazwischen brauchen zwei Finger.
+    if (before && before.note !== note && at - before.at - before.length < 0.01) expect(finger).not.toBe(before.finger)
+  })
+})
+
+test.each(LEVELS.map((l) => l.id))('%s: das Ergebnis kommt gleich nach dem letzten Ton', (id) => {
+  const run = new Run(level(id))
+  simulate(run, perfect())
+  expect(run.elapsed - run.mains.at(-1)!.settledAt).toBeLessThan(1.1)
 })

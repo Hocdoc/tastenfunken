@@ -2,6 +2,7 @@ import { ACCENT, drawLight, radial, type Palette } from '../color'
 import type { Key } from '../keyboard-layout'
 import type { KeySurface } from '../play-input'
 import { Dust } from '../visuals/dust'
+import { drawFinger } from './fingers'
 import { RISE } from './jump'
 import { fitCanvas, FONT, GameKeyboard } from './keyboard'
 import { HIGHEST } from './levels'
@@ -27,6 +28,8 @@ export interface GameFrame {
   sounding: readonly number[]
   /** Nächste Taste zeigen */
   help: boolean
+  /** Fingersatz zeigen */
+  fingers: boolean
   time: number
   dt: number
 }
@@ -118,7 +121,7 @@ export class GameView implements KeySurface {
     else if (precise) this.popup = { text: 'Genau!', note: coin.note, size: 1, age: 0 }
   }
 
-  draw({ run, pressed, sounding, help, time, dt }: GameFrame): void {
+  draw({ run, pressed, sounding, help, fingers, time, dt }: GameFrame): void {
     const { ctx, palette } = this
     const { width, height, floor, ground, step, radius, runnerX, speed, staffY, staffGap } = this.geometry
     const calm = this.reducedMotion.matches
@@ -140,7 +143,7 @@ export class GameView implements KeySurface {
 
     if (playing) this.drawThread(run)
     if (!calm && rich) this.drawTrail(y, note, speed * run.rate * dt, run.glow)
-    for (const coin of run.coins) this.drawCoin(coin, run, y, time, calm)
+    for (const coin of run.coins) this.drawCoin(coin, run, y, time, calm, fingers)
     this.drawGround(run, time, calm)
 
     ctx.globalCompositeOperation = 'lighter'
@@ -158,7 +161,7 @@ export class GameView implements KeySurface {
     if (playing && this.showStaff) {
       this.staff.draw(ctx, palette, run, { width, y: staffY, gap: staffGap, playheadX: runnerX, speed })
     }
-    this.drawKeyboard(run, pressed, help, time)
+    this.drawKeyboard(run, pressed, help, fingers, time)
     if (playing && run.time < 0) this.drawCountdown(-run.time, width, floor, calm)
   }
 
@@ -332,7 +335,7 @@ export class GameView implements KeySurface {
     ctx.globalAlpha = 1
   }
 
-  private drawCoin(coin: Coin, run: Run, runnerY: number, time: number, calm: boolean): void {
+  private drawCoin(coin: Coin, run: Run, runnerY: number, time: number, calm: boolean, fingers: boolean): void {
     const { ctx, palette } = this
     const { width, height, runnerX, speed, radius } = this.geometry
     const x = runnerX + (coin.time - run.time) * speed
@@ -370,6 +373,10 @@ export class GameView implements KeySurface {
 
     const bob = calm ? 0 : Math.sin(time * 3 + coin.time * 4) * radius * 0.08
     this.drawDisc(x, y + bob, size, coin, run, coin.state === 'missed' ? 0.22 : 1)
+    if (fingers && coin.finger && !coin.small && coin.state === 'waiting') {
+      const badge = Math.max(8, size * 0.5)
+      drawFinger(ctx, coin.finger, x, y + bob + size + badge * 0.7, badge)
+    }
   }
 
   private drawDisc(x: number, y: number, size: number, coin: Coin, run: Run, alpha: number): void {
@@ -442,7 +449,7 @@ export class GameView implements KeySurface {
     ctx.stroke()
   }
 
-  private drawKeyboard(run: Run, pressed: ReadonlySet<number>, help: boolean, time: number): void {
+  private drawKeyboard(run: Run, pressed: ReadonlySet<number>, help: boolean, fingers: boolean, time: number): void {
     const { exact } = run.level
     const next = run.next
     // Die Hilfe wird heller, je näher die Münze kommt.
@@ -453,7 +460,8 @@ export class GameView implements KeySurface {
       return zoneOf(note) === zoneOf(next!.note) ? near * 0.6 : 0
     }
     const colorOf = exact ? undefined : (note: number) => ZONE_NOTES[zoneOf(note)]!
-    this.geometry.keyboard.draw(this.ctx, this.palette, pressed, hint, time, colorOf)
+    const fingering = fingers && next?.finger ? { keys: new Map([[next.note, next.finger]]), onKeys: help } : undefined
+    this.geometry.keyboard.draw(this.ctx, this.palette, pressed, hint, time, colorOf, fingering)
   }
 
   private drawCountdown(left: number, width: number, floor: number, calm: boolean): void {

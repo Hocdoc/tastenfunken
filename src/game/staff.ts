@@ -128,6 +128,12 @@ export class Staff {
         ctx.stroke()
       } else ctx.fill()
       if (sign.sharp) drawSharp(ctx, x - gap * 1.5, y, gap)
+      if (tone.value === 1.5) {
+        // Punktierte Viertel. Der Punkt steht immer im Zwischenraum.
+        ctx.beginPath()
+        ctx.arc(x + gap * 1.15, step % 2 ? y : y - gap * 0.5, gap * 0.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
 
       if (tone.value < 4) {
         const end = beamed ? beamY : ends[i]!

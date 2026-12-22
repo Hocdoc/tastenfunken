@@ -110,7 +110,7 @@ export class Shell<L extends MenuLevel> {
     setText($('series'), series)
   }
 
-  /** Lauf zu Ende: Rekord speichern und Ergebnis zeigen. */
+  /** Lauf zu Ende: Rekord speichern und Ergebnis zeigen. Die letzten Töne dürfen dabei ausklingen. */
   finish({ points, stars, title, text }: Outcome): void {
     const level = this.current
     if (!level) return
@@ -143,6 +143,7 @@ export class Shell<L extends MenuLevel> {
 
   private quit(): void {
     if (!this.current) return
+    this.silence()
     this.leave()
     showIntro(true)
     this.options.onQuit()
@@ -150,7 +151,6 @@ export class Shell<L extends MenuLevel> {
 
   private leave(): void {
     this.current = null
-    this.silence()
     this.showMenu()
     this.updateWakeLock()
   }

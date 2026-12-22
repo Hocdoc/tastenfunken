@@ -1,9 +1,19 @@
 import { drawLight, type Palette } from '../color'
 import { createLayout, keyAt, keyFor, type Key, type KeyboardLayout } from '../keyboard-layout'
+import { drawFinger, drawHand, type Finger } from './fingers'
 import { HIGHEST, LOWEST } from './levels'
 import { SHARP_NAMES } from './notation'
 
 const FELT = 4
+/** So viel Platz neben der Klaviatur braucht das Bild der Hand. */
+const HAND_SPACE = 150
+
+/** Welcher Finger auf welche Taste gehört */
+export interface Fingering {
+  keys: ReadonlyMap<number, Finger>
+  /** Auch auf den Tasten zeigen? Das verrät, welche zu spielen sind. */
+  onKeys: boolean
+}
 export const FONT = "'Bricolage Grotesque Variable', system-ui, sans-serif"
 
 /** Passt die Auflösung der Zeichenfläche an und liefert ihre Größe in Pixeln der Seite. */
@@ -48,6 +58,7 @@ export class GameKeyboard {
     hint: (note: number) => number,
     time: number,
     colorOf: (note: number) => number = (note) => note,
+    fingering?: Fingering,
   ): void {
     const { floor, layout, x, width, height } = this
     ctx.fillStyle = '#030206'
@@ -93,7 +104,20 @@ export class GameKeyboard {
     for (const note of pressed) {
       drawLight(ctx, palette.glow(colorOf(note)), keyFor(layout, note).center, floor, layout.height * 0.6, 0.6)
     }
+    ctx.globalCompositeOperation = 'source-over'
+    if (fingering?.onKeys) {
+      const radius = Math.max(8, Math.min(13, layout.height * 0.1))
+      for (const [note, finger] of fingering.keys) {
+        const key = keyFor(layout, note)
+        const bottom = key.black ? layout.blackHeight - radius - 4 : layout.height - radius - 28
+        drawFinger(ctx, finger, key.center, y + bottom, radius)
+      }
+    }
     ctx.restore()
+    if (fingering?.keys.size && x >= HAND_SPACE) {
+      const lit = new Map([...fingering.keys].map(([note, finger]) => [finger, colorOf(note)]))
+      drawHand(ctx, palette, lit, x + layout.width + HAND_SPACE * 0.55, y + 4, Math.min(layout.height - 8, HAND_SPACE * 0.9))
+    }
     ctx.fillStyle = '#6d1426'
     ctx.fillRect(x, floor, layout.width, FELT)
   }

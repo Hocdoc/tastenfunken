@@ -13,6 +13,7 @@ export const mountWonder: Mount = (context) => {
   let garden = halfGrown()
   let playing = false
   let help = true
+  let fingers = true
   let notation = true
 
   const shell = new Shell(context, {
@@ -60,6 +61,7 @@ export const mountWonder: Mount = (context) => {
   }
 
   option('help', 'tastenfunken.help', (on) => (help = on))
+  option('fingers', 'tastenfunken.fingers', (on) => (fingers = on))
   option('notation', 'tastenfunken.notation', (on) => (notation = on))
 
   animate(context.signal, (time, dt) => {
@@ -68,7 +70,7 @@ export const mountWonder: Mount = (context) => {
     const total = garden.seeds.length
     shell.score(`${garden.bloomed} von ${total} erblüht`, garden.series > 1 ? `${garden.series} in Serie` : '')
     const pressed = new Set(shell.voices.all.filter((v) => v.released === null).map((v) => fold(v.note)))
-    view.draw({ garden, pressed, help, notation, playing, time, dt })
+    view.draw({ garden, pressed, help, fingers, notation, playing, time, dt })
 
     if (playing && garden.finished) {
       playing = false

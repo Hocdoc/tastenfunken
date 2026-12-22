@@ -2,7 +2,7 @@ import type { Chord, WonderLevel } from './chords'
 
 /** Zeit bis zum ersten Samen und Ausklang nach dem letzten, in Sekunden */
 const LEAD_IN = 1.2
-const LEAD_OUT = 4.5
+const LEAD_OUT = 1.8
 const SLOWEST = 16
 const FASTEST = 6
 /** So lange zählt ein kurz angetippter Ton noch mit. So gelingen Akkorde auch nacheinander oder mit der Maus. */

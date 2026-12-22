@@ -13,6 +13,7 @@ export const mountHop: Mount = (context) => {
   let run = playground()
   let playing = false
   let help = true
+  let fingers = true
 
   const listener: Listener = {
     landed: () => view.landed(),
@@ -46,6 +47,7 @@ export const mountHop: Mount = (context) => {
   }
 
   option('help', 'tastenfunken.help', (on) => (help = on))
+  option('fingers', 'tastenfunken.fingers', (on) => (fingers = on))
   option('notation', 'tastenfunken.notation', (on) => (view.notation = on))
 
   animate(context.signal, (time, dt) => {
@@ -59,7 +61,7 @@ export const mountHop: Mount = (context) => {
     for (const { note, level } of [...voices, ...shell.backing.all]) {
       sounding[note % 12] = Math.max(sounding[note % 12]!, level)
     }
-    view.draw({ run, pressed, sounding, help, time, dt })
+    view.draw({ run, pressed, sounding, help, fingers, time, dt })
 
     if (playing && run.finished) {
       shell.finish({
