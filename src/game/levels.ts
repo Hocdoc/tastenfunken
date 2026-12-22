@@ -9,6 +9,8 @@ export interface Tone {
   /** Sekunden ab Beginn */
   at: number
   length: number
+  /** Notenwert in Vierteln */
+  value: number
 }
 
 export interface Level {
@@ -21,6 +23,8 @@ export interface Level {
   maxRate: number
   melody: Tone[]
   bass: Tone[]
+  /** Zeitpunkte der Taktstriche */
+  bars: number[]
 }
 
 export interface LevelInfo {
@@ -43,6 +47,7 @@ function parse(score: string, beat: number): Tone[] {
         note: 12 * (Number(name.at(-1)) + 1) + semitones[name[0]!]!,
         at: beats * beat,
         length: Number(length) * beat,
+        value: Number(length),
       }
       beats += Number(length)
       return tone
@@ -52,7 +57,7 @@ function parse(score: string, beat: number): Tone[] {
 const FREE: LevelInfo = {
   id: 'frei',
   name: 'Freier Lauf',
-  hint: 'Nur tief, mittel oder hoch. Ganz ohne Noten.',
+  hint: 'Nur tief, mittel oder hoch',
   create(random = Math.random) {
     // Fünf Töne, die immer zusammenpassen, verteilt auf die drei Bereiche.
     const zones = [[60, 62, 64], [67, 69], [72, 74, 76]]
@@ -67,7 +72,7 @@ const FREE: LevelInfo = {
         const long = i === group - 1 && random() < 0.35
         const step = long ? 2 : quick ? 0.5 : 1
         const notes = zones[zone]!
-        melody.push({ note: notes[Math.floor(random() * notes.length)]!, at, length: step * BEAT_FREE })
+        melody.push({ note: notes[Math.floor(random() * notes.length)]!, at, length: step * BEAT_FREE, value: step })
         at += step * BEAT_FREE
       }
       const others = [0, 1, 2].filter((z) => z !== zone)
@@ -79,9 +84,9 @@ const FREE: LevelInfo = {
     const roots = [48, 45, 53, 55]
     for (let i = 0; i * 2 * BEAT_FREE < at; i++) {
       const root = roots[Math.floor(i / 2) % roots.length]!
-      bass.push({ note: i % 2 ? root + 7 : root, at: i * 2 * BEAT_FREE, length: 1.9 * BEAT_FREE })
+      bass.push({ note: i % 2 ? root + 7 : root, at: i * 2 * BEAT_FREE, length: 1.9 * BEAT_FREE, value: 2 })
     }
-    return { ...this, exact: false, maxRate: 1.6, melody, bass }
+    return { ...this, exact: false, maxRate: 1.6, melody, bass, bars: [] }
   },
 }
 const BEAT_FREE = 0.8
@@ -89,7 +94,7 @@ const BEAT_FREE = 0.8
 const DUCKS: LevelInfo = {
   id: 'entchen',
   name: 'Alle meine Entchen',
-  hint: 'Sechs Töne, von C bis A.',
+  hint: 'Sechs Töne, von C bis A',
   create() {
     const beat = 0.62
     const melody = parse(
@@ -102,23 +107,28 @@ const DUCKS: LevelInfo = {
        G2:2 G3:2 | C3:2 G3:2 | G2:2 G3:2 | C3:4`,
       beat,
     )
-    return { ...this, exact: true, maxRate: 1, melody, bass }
+    const bars = Array.from({ length: 9 }, (_, i) => (i + 1) * 4 * beat)
+    return { ...this, exact: true, maxRate: 1, melody, bass, bars }
   },
 }
 
 const ELISE: LevelInfo = {
   id: 'elise',
   name: 'Für Elise',
-  hint: 'Für Geübte, mit schwarzer Taste.',
+  hint: 'Für Geübte',
   create() {
     // Auftakt und die ersten acht Takte, deutlich langsamer als im Original.
     const step = 0.34
     const end = 2 + 8 * 6 - 2
+    const bars = Array.from({ length: 8 }, (_, i) => (2 + i * 6) * step)
     const cut = (hand: 'right' | 'left') =>
       voiceOf(hand)
         .filter((n) => n.step < end)
-        .map((n) => ({ note: n.note, at: n.step * step, length: Math.min(n.length, end - n.step) * step }))
-    return { ...this, exact: true, maxRate: 1, melody: cut('right'), bass: cut('left') }
+        .map((n) => {
+          const length = Math.min(n.length, end - n.step)
+          return { note: n.note, at: n.step * step, length: length * step, value: length / 4 }
+        })
+    return { ...this, exact: true, maxRate: 1, melody: cut('right'), bass: cut('left'), bars }
   },
 }
 
@@ -131,6 +141,7 @@ export const PLAYGROUND: Level = {
   hint: '',
   exact: false,
   maxRate: 1,
-  melody: [{ note: LOWEST, at: Number.MAX_SAFE_INTEGER, length: 0 }],
+  melody: [{ note: LOWEST, at: Number.MAX_SAFE_INTEGER, length: 0, value: 1 }],
   bass: [],
+  bars: [],
 }

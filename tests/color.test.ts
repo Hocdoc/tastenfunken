@@ -26,3 +26,7 @@ test('Teilchen bleiben in der Nähe des Tons oder nehmen die Akzentfarbe', () =>
     expect(note === ACCENT || Math.abs(note - 60) <= 15).toBe(true)
   }
 })
+
+test('auch Werte zwischen zwei Tönen ergeben eine gültige Farbe', () => {
+  expect(PALETTES[0]!.color(60.4)).toBe(PALETTES[0]!.color(60))
+})

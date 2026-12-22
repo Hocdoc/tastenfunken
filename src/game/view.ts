@@ -1,12 +1,13 @@
-import { NOTE_NAMES } from '../chord'
-import { ACCENT, drawLight, type Palette } from '../color'
+import { ACCENT, drawLight, radial, type Palette } from '../color'
 import { createLayout, keyAt, keyFor, type Key, type KeyboardLayout } from '../keyboard-layout'
 import type { KeySurface } from '../play-input'
 import { Dust } from '../visuals/dust'
 import { RISE } from './jump'
 import { HIGHEST, LOWEST } from './levels'
+import { SHARP_NAMES } from './notation'
 import { fold, heightOf, zoneOf, type Coin, type Run } from './run'
 import { drawRunner } from './runner'
+import { Staff } from './staff'
 
 const FELT = 4
 const FONT = "'Bricolage Grotesque Variable', system-ui, sans-serif"
@@ -14,9 +15,35 @@ const ZONE_NAMES = ['tief', 'mittel', 'hoch']
 /** Je ein Ton aus der Mitte der drei Bereiche, für Farbe und Lage */
 const ZONE_NOTES = [62, 68, 74]
 
+const TRAIL_POINTS = 46
+/** Bei diesen Serien gibt es einen Glückwunsch. */
+const MILESTONES = new Set([5, 10, 20, 30, 40, 50])
+
+export interface GameFrame {
+  run: Run
+  /** Gerade gedrückte Tasten, in den Spielumfang geholt */
+  pressed: ReadonlySet<number>
+  /** Lautstärke je Tonklasse, 0 bis 1. Damit leuchten die Orgelpfeifen. */
+  sounding: readonly number[]
+  /** Nächste Taste zeigen */
+  help: boolean
+  time: number
+  dt: number
+}
+
+interface Popup {
+  text: string
+  note: number
+  size: number
+  age: number
+}
+
 interface Geometry {
   width: number
   height: number
+  /** Oberste Notenlinie und Abstand der Linien */
+  staffY: number
+  staffGap: number
   floor: number
   /** Höhe der Saite, auf der die Figur läuft */
   ground: number
@@ -41,6 +68,18 @@ export class GameView implements KeySurface {
   private shock = 0
   private wobble = 0
   private lastY = 0
+  private trail: { x: number; y: number; note: number }[] = []
+  private popup: Popup | null = null
+  /** 1 zeichnet alles, darunter fallen auf langsamen Geräten Polarlicht, hintere Pfeifen und Leuchtspur weg. */
+  private detail = 1
+  private frameTime = 1 / 60
+  private showStaff = true
+  private readonly staff = new Staff()
+  private readonly shine = radial(48, [
+    [0, 'rgba(255, 255, 255, 0.95)'],
+    [0.4, 'rgba(255, 255, 255, 0.35)'],
+    [1, 'rgba(255, 255, 255, 0)'],
+  ])
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -59,33 +98,54 @@ export class GameView implements KeySurface {
     return keyAt(layout, clientX - keyboardX, clientY - floor - FELT)
   }
 
+  /** Notenzeile über der Bahn zeigen? */
+  set notation(visible: boolean) {
+    this.showStaff = visible
+    this.geometry = this.measure()
+  }
+
   landed(): void {
     this.squash = 1
     this.wobble = 1
+    if (this.reducedMotion.matches) return
+    const { runnerX, ground, radius, height } = this.geometry
+    this.dust.emitMotes(this.palette, 66, runnerX, ground, radius * 2, 10, 0.12, Math.min(1, height / 720))
   }
 
   stumbled(): void {
     this.shock = 1
   }
 
-  /** pressed: gerade gedrückte Tasten. help: nächste Taste zeigen */
-  draw(run: Run, pressed: ReadonlySet<number>, help: boolean, time: number, dt: number): void {
+  caught(coin: Coin, precise: boolean, series: number): void {
+    if (coin.small) return
+    if (MILESTONES.has(series)) this.popup = { text: `${series} in Serie!`, note: ACCENT, size: 1.7, age: 0 }
+    else if (precise) this.popup = { text: 'Genau!', note: coin.note, size: 1, age: 0 }
+  }
+
+  draw({ run, pressed, sounding, help, time, dt }: GameFrame): void {
     const { ctx, palette } = this
-    const { width, height, floor, ground, step, radius, runnerX, speed } = this.geometry
+    const { width, height, floor, ground, step, radius, runnerX, speed, staffY, staffGap } = this.geometry
     const calm = this.reducedMotion.matches
+    // Im Menü gibt es keine Münzen, die näher kommen.
+    const playing = run.level.bass.length > 0
+    this.adapt(dt)
+    const rich = this.detail > 0.5
     this.squash *= Math.exp(-dt * 12)
     this.wobble *= Math.exp(-dt * 3.5)
     this.shock *= Math.exp(-dt * 2.5)
 
-    this.drawSky(run, time, calm)
-    if (!run.level.exact && run.next && run.next.time < 1e6) this.drawZones()
+    this.drawSky(run, sounding, time, calm, rich)
+    if (playing && !run.level.exact) this.drawZones()
 
     const y = ground - radius - run.jump.height * step
     const climb = dt > 0 ? (this.lastY - y) / dt : 0
     this.lastY = y
+    const note = run.jump.note === null ? 66 : fold(run.jump.note)
 
+    if (playing) this.drawThread(run)
+    if (!calm && rich) this.drawTrail(y, note, speed * run.rate * dt, run.glow)
     for (const coin of run.coins) this.drawCoin(coin, run, y, time, calm)
-    this.drawString(run, time, calm)
+    this.drawGround(run, time, calm)
 
     ctx.globalCompositeOperation = 'lighter'
     this.dust.draw(ctx, palette, time, dt, Math.min(1, height / 720), -speed * run.rate * 0.35)
@@ -94,22 +154,22 @@ export class GameView implements KeySurface {
     drawRunner(
       ctx,
       palette,
-      {
-        x: runnerX,
-        y,
-        radius,
-        climb,
-        onGround: run.jump.onGround,
-        squash: calm ? 0 : this.squash,
-        shock: this.shock,
-        note: run.jump.note === null ? 66 : fold(run.jump.note),
-        glow: run.glow,
-      },
+      { x: runnerX, y, radius: radius * 1.15, climb, onGround: run.jump.onGround, squash: calm ? 0 : this.squash, shock: this.shock, note, glow: run.glow },
       time,
     )
+    this.drawPopup(y, dt, calm)
 
+    if (playing && this.showStaff) {
+      this.staff.draw(ctx, palette, run, { width, y: staffY, gap: staffGap, playheadX: runnerX, speed })
+    }
     this.drawKeyboard(run, pressed, help, time)
-    if (run.time < 0 && run.next && run.next.time < 1e6) this.drawCountdown(Math.ceil(-run.time), width, floor)
+    if (playing && run.time < 0) this.drawCountdown(-run.time, width, floor, calm)
+  }
+
+  private adapt(dt: number): void {
+    this.frameTime += (dt - this.frameTime) * 0.05
+    const change = this.frameTime > 1 / 42 ? -0.01 : this.frameTime < 1 / 55 ? 0.001 : 0
+    this.detail = Math.min(1, Math.max(0, this.detail + change))
   }
 
   private measure(): Geometry {
@@ -123,12 +183,17 @@ export class GameView implements KeySurface {
     const keyboardHeight = Math.max(84, Math.min(width * 0.115, height * 0.24))
     const keyboardWidth = Math.min(width, 860)
     const floor = height - keyboardHeight - FELT
-    const top = this.header.offsetHeight
+    const staffGap = Math.max(5, Math.min(10, height * 0.0135))
+    const header = this.header.offsetHeight
+    const staffY = header + staffGap * 2.4
+    const top = this.showStaff ? staffY + staffGap * 7 : header
     const ground = floor - Math.max(14, (floor - top) * 0.09)
     const step = (ground - top) / (heightOf(HIGHEST) + 5)
     return {
       width,
       height,
+      staffY,
+      staffGap,
       floor,
       ground,
       step,
@@ -145,40 +210,78 @@ export class GameView implements KeySurface {
     return ground - radius - heightOf(note) * step
   }
 
-  /** Nachthimmel mit Orgelpfeifen am Horizont. Mit der Serie beginnen sie zu leuchten. */
-  private drawSky(run: Run, time: number, calm: boolean): void {
+  /** Nachthimmel mit Sternen, Polarlicht und einer Orgel am Horizont. Mit der Serie beginnt alles zu leuchten. */
+  private drawSky(run: Run, sounding: readonly number[], time: number, calm: boolean, rich: boolean): void {
     const { ctx, palette } = this
     const { width, height, ground, speed } = this.geometry
+    const travelled = calm ? 0 : (run.time + 100) * speed
     ctx.fillStyle = '#050409'
     ctx.fillRect(0, 0, width, height)
 
-    for (const [depth, drift] of [
+    for (let i = 0; i < 90; i++) {
+      const x = (((random(i) * 1.1 * width - travelled * 0.02) % (width + 8)) + width + 8) % (width + 8)
+      const twinkle = calm ? 0.6 : 0.6 + 0.4 * Math.sin(time * (1 + random(i + 300) * 2) + i)
+      const size = 0.7 + random(i + 200) * 1.3
+      ctx.fillStyle = palette.color(40 + ((i * 11) % 56), (0.25 + run.glow * 0.65) * twinkle)
+      ctx.fillRect(x - size, random(i + 100) * ground * 0.75, size * 2, size * 2)
+    }
+
+    ctx.globalCompositeOperation = 'lighter'
+    for (let i = 0; rich && i < 6; i++) {
+      const drift = calm ? 0 : Math.sin(time * 0.17 + i * 1.9) * width * 0.07
+      const x = ((i + 0.5) / 6) * width + drift
+      const y = ground * (0.42 + 0.14 * Math.sin(i * 2.3 + (calm ? 0 : time * 0.21)))
+      drawLight(ctx, palette.glow(42 + i * 10), x, y, width * 0.24, 0.1 + run.glow * 0.42, ground * 0.62)
+    }
+    ctx.globalCompositeOperation = 'source-over'
+
+    for (const [depth, parallax] of [
       [0.5, 0.08],
       [1, 0.2],
     ] as const) {
+      if (depth < 1 && !rich) continue
       const pitch = 34 + 26 * depth
-      const offset = calm ? 0 : (run.time + 100) * speed * drift
+      const offset = travelled * parallax
       const first = Math.floor(offset / pitch)
       for (let i = first; (i - first - 1) * pitch < width; i++) {
-        const x = i * pitch - offset
-        const tall = 0.18 + 0.3 * random(i + depth * 1000) + 0.14 * Math.sin(i * 0.55)
-        const pipe = ground * tall * (1.25 - depth * 0.35)
-        const note = 42 + ((i * 5 + depth * 20) % 50)
-        const breath = calm ? 0.5 : 0.5 + 0.5 * Math.sin(time * 2.2 + i * 0.9)
-        ctx.fillStyle = palette.color(note, 0.05 + 0.05 * depth + run.glow * (0.12 + 0.2 * breath) * depth)
-        ctx.beginPath()
-        ctx.roundRect(x + 3, ground - pipe, pitch - 6, pipe, [(pitch - 6) / 2, (pitch - 6) / 2, 0, 0])
-        ctx.fill()
+        this.drawPipe(i * pitch - offset + 3, pitch - 6, depth, i, sounding, run.glow)
       }
+      // Jede Reihe versinkt zum Boden hin im Dunst, damit Münzen und Figur klar davor stehen.
+      const haze = ctx.createLinearGradient(0, ground * 0.5, 0, ground)
+      haze.addColorStop(0, 'rgba(5, 4, 9, 0)')
+      haze.addColorStop(1, `rgba(5, 4, 9, ${0.45 + 0.35 * depth})`)
+      ctx.fillStyle = haze
+      ctx.fillRect(0, ground * 0.5, width, ground * 0.5 + 1)
     }
-    // Zum Boden hin versinken sie im Dunkeln, damit Münzen und Figur klar davor stehen.
-    const haze = ctx.createLinearGradient(0, ground * 0.45, 0, ground)
-    haze.addColorStop(0, 'rgba(5, 4, 9, 0)')
-    haze.addColorStop(1, 'rgba(5, 4, 9, 0.9)')
-    ctx.fillStyle = haze
-    ctx.fillRect(0, 0, width, ground + 1)
-    ctx.fillStyle = '#050409'
-    ctx.fillRect(0, ground, width, height - ground)
+  }
+
+  /** Eine Orgelpfeife. Sie strahlt nach oben, solange ihr Ton klingt. */
+  private drawPipe(x: number, w: number, depth: number, index: number, sounding: readonly number[], glow: number): void {
+    const { ctx, palette } = this
+    const { ground } = this.geometry
+    const pitchClass = (((index * 7) % 12) + 12) % 12
+    const energy = sounding[pitchClass]! * (0.4 + 0.6 * depth)
+    const note = 42 + ((((index * 5 + depth * 20) % 50) + 50) % 50)
+    const tall = 0.16 + 0.26 * random(index + depth * 1000) + 0.12 * Math.sin(index * 0.55)
+    const h = ground * tall * (1.25 - depth * 0.35) * (1 + energy * 0.06)
+    const y = ground - h
+
+    if (energy > 0.02) {
+      ctx.globalCompositeOperation = 'lighter'
+      drawLight(ctx, palette.glow(note), x + w / 2, y, w * 1.5, energy * 0.9, h * 0.9)
+      ctx.globalCompositeOperation = 'source-over'
+    }
+    ctx.fillStyle = '#0a0812'
+    ctx.beginPath()
+    ctx.roundRect(x, y, w, h, [w / 2, w / 2, 0, 0])
+    ctx.fill()
+    ctx.fillStyle = palette.color(note, 0.1 + 0.08 * depth + glow * 0.22 * depth + energy * 0.6)
+    ctx.fill()
+    // Glanzkante und Mund der Pfeife
+    ctx.fillStyle = `rgba(255, 250, 235, ${0.05 + glow * 0.08 + energy * 0.35})`
+    ctx.fillRect(x + w * 0.2, y + w * 0.45, w * 0.1, h)
+    ctx.fillStyle = 'rgba(5, 4, 9, 0.6)'
+    ctx.fillRect(x + w * 0.28, y + h * 0.42, w * 0.44, w * 0.2)
   }
 
   /** Im freien Lauf: drei Bahnen für tief, mittel und hoch */
@@ -196,6 +299,68 @@ export class GameView implements KeySurface {
       ctx.fillStyle = palette.color(note, 0.85)
       ctx.fillText(name, 12, (edges[i]! + edges[i + 1]!) / 2)
     })
+  }
+
+  /** Feine Linie von Münze zu Münze. Sie zeigt den Verlauf der Melodie. */
+  private drawThread(run: Run): void {
+    const { ctx, palette } = this
+    const { width, runnerX, speed } = this.geometry
+    ctx.lineWidth = 2
+    let before: { x: number; y: number } | null = null
+    for (const coin of run.mains) {
+      const x = runnerX + (coin.time - run.time) * speed
+      if (coin.state !== 'waiting' || x < -60) continue
+      const y = this.yOf(coin.note)
+      if (before) {
+        const middle = (before.x + x) / 2
+        ctx.strokeStyle = palette.color(coin.note, 0.35)
+        ctx.beginPath()
+        ctx.moveTo(before.x, before.y)
+        ctx.bezierCurveTo(middle, before.y, middle, y, x, y)
+        ctx.stroke()
+      }
+      if (x > width + 60) break
+      before = { x, y }
+    }
+  }
+
+  /** Leuchtspur, die der Figur nachweht */
+  private drawTrail(y: number, note: number, shift: number, glow: number): void {
+    const { ctx, palette } = this
+    const { runnerX, radius } = this.geometry
+    for (const point of this.trail) point.x -= shift * 0.8 + 0.6
+    this.trail.push({ x: runnerX - radius * 0.3, y, note })
+    if (this.trail.length > TRAIL_POINTS) this.trail.shift()
+
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.lineCap = 'butt'
+    for (let i = 1; i < this.trail.length; i++) {
+      const t = i / this.trail.length
+      const from = this.trail[i - 1]!
+      const to = this.trail[i]!
+      ctx.strokeStyle = palette.color(to.note - (1 - t) * 24, t * t * (0.16 + glow * 0.34))
+      ctx.lineWidth = radius * (0.2 + 1.1 * t)
+      ctx.beginPath()
+      ctx.moveTo(from.x, from.y)
+      ctx.lineTo(to.x, to.y)
+      ctx.stroke()
+    }
+    ctx.globalCompositeOperation = 'source-over'
+  }
+
+  private drawPopup(runnerY: number, dt: number, calm: boolean): void {
+    const { ctx, palette } = this
+    const { runnerX, radius } = this.geometry
+    if (!this.popup || (this.popup.age += dt) > 0.9) return
+    const { text, note, size, age } = this.popup
+    const t = age / 0.9
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.globalAlpha = Math.min(1, (1 - t) * 2.5)
+    ctx.font = `800 ${Math.max(15, radius) * size * (calm ? 1 : 1 + 0.25 * Math.exp(-age * 14))}px ${FONT}`
+    ctx.fillStyle = palette.color(note)
+    ctx.fillText(text, runnerX + radius * 1.6, runnerY - radius * (1.8 + (calm ? 0 : t * 1.6)))
+    ctx.globalAlpha = 1
   }
 
   private drawCoin(coin: Coin, run: Run, runnerY: number, time: number, calm: boolean): void {
@@ -246,20 +411,30 @@ export class GameView implements KeySurface {
       ctx.globalCompositeOperation = 'source-over'
     }
     ctx.globalAlpha = alpha
-    ctx.fillStyle = palette.color(coin.note)
+    // Kräftiger Rand, helle Fläche und ein Lichtpunkt oben links
+    ctx.fillStyle = palette.color(coin.note - 12)
     ctx.beginPath()
     ctx.arc(x, y, size, 0, Math.PI * 2)
     ctx.fill()
+    ctx.fillStyle = palette.color(coin.note)
+    ctx.beginPath()
+    ctx.arc(x, y, size * 0.82, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.drawImage(this.shine, x - size * 0.8, y - size * 0.85, size * 1.1, size * 1.1)
+    ctx.globalAlpha = alpha
     if (!coin.small) {
-      ctx.strokeStyle = 'rgba(255, 252, 240, 0.75)'
-      ctx.lineWidth = Math.max(1.5, size * 0.1)
-      ctx.beginPath()
-      ctx.arc(x, y, size * 0.8, 0, Math.PI * 2)
-      ctx.stroke()
+      if (coin === run.next && alpha === 1) {
+        const pulse = 0.5 + 0.5 * Math.sin(run.elapsed * 7)
+        ctx.strokeStyle = `rgba(255, 252, 240, ${0.45 + 0.45 * pulse})`
+        ctx.lineWidth = Math.max(1.5, size * 0.1)
+        ctx.beginPath()
+        ctx.arc(x, y, size * (1.2 + 0.1 * pulse), 0, Math.PI * 2)
+        ctx.stroke()
+      }
       if (run.level.exact) {
-        const name = NOTE_NAMES[coin.note % 12]!
+        const name = SHARP_NAMES[coin.note % 12]!
         ctx.fillStyle = '#140b12'
-        ctx.font = `700 ${size * (name.length > 1 ? 0.85 : 1.1)}px ${FONT}`
+        ctx.font = `700 ${size * (name.length > 1 ? 0.8 : 1.15)}px ${FONT}`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(name, x, y + size * 0.06)
@@ -268,12 +443,20 @@ export class GameView implements KeySurface {
     ctx.globalAlpha = 1
   }
 
-  /** Der Boden ist eine gespannte Saite, die bei jeder Landung schwingt. */
-  private drawString(run: Run, time: number, calm: boolean): void {
+  /** Der Boden ist eine gespannte Saite, die bei jeder Landung schwingt und sich darunter spiegelt. */
+  private drawGround(run: Run, time: number, calm: boolean): void {
     const { ctx, palette } = this
-    const { width, ground, runnerX, radius } = this.geometry
+    const { width, height, floor, ground, runnerX, radius } = this.geometry
+    ctx.fillStyle = '#050409'
+    ctx.fillRect(0, ground, width, height - ground)
     const light = ctx.createLinearGradient(0, 0, width, 0)
     for (let i = 0; i <= 6; i++) light.addColorStop(i / 6, palette.color(40 + i * 9))
+    ctx.fillStyle = light
+    for (let i = 0; i < 6; i++) {
+      ctx.globalAlpha = (0.05 + run.glow * 0.12) * (1 - i / 6)
+      ctx.fillRect(0, ground + ((floor - ground) * i) / 6, width, (floor - ground) / 6)
+    }
+    ctx.globalAlpha = 1
     const amplitude = calm ? 0 : this.wobble * radius * 0.35
     ctx.strokeStyle = light
     ctx.lineJoin = 'round'
@@ -334,7 +517,7 @@ export class GameView implements KeySurface {
           ctx.font = `600 ${Math.min(17, key.width * 0.34)}px ${FONT}`
           ctx.textAlign = 'center'
           ctx.textBaseline = 'alphabetic'
-          ctx.fillText(NOTE_NAMES[key.note % 12]!, key.center, y + keyHeight - 9)
+          ctx.fillText(SHARP_NAMES[key.note % 12]!, key.center, y + keyHeight - 9)
         }
       }
     }
@@ -348,13 +531,15 @@ export class GameView implements KeySurface {
     ctx.fillRect(keyboardX, floor, layout.width, FELT)
   }
 
-  private drawCountdown(seconds: number, width: number, floor: number): void {
+  private drawCountdown(left: number, width: number, floor: number, calm: boolean): void {
     const { ctx, palette } = this
-    ctx.fillStyle = palette.color(ACCENT)
-    ctx.font = `800 ${Math.min(160, floor * 0.3)}px ${FONT}`
+    const seconds = Math.ceil(left)
+    const fresh = left - Math.floor(left) || 1
+    ctx.fillStyle = palette.color(ACCENT, calm ? 1 : Math.min(1, fresh * 1.6))
+    ctx.font = `800 ${Math.min(160, floor * 0.3) * (calm ? 1 : 0.8 + 0.3 * fresh)}px ${FONT}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(String(seconds), width / 2, floor * 0.5)
+    ctx.fillText(String(seconds), width / 2, floor * 0.55)
   }
 }
 

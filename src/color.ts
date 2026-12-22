@@ -82,7 +82,7 @@ export const PALETTES: readonly Palette[] = [
 ]
 
 function clampNote(note: number): number {
-  return Math.min(127, Math.max(0, note))
+  return Math.min(127, Math.max(0, Math.round(note)))
 }
 
 /** Mischen in OKLab hält Zwischentöne leuchtend. In RGB würden sie grau. */

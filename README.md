@@ -52,6 +52,9 @@ ein neuer Ton springt auch in der Luft weiter.
 - **Freier Lauf:** Es zählt nur tief, mittel oder hoch. Läuft es gut, wird er schneller.
 - **Lieder:** Die Münzen ergeben die Melodie, gespielt werden darf in jeder Oktave.
 
+Über der Bahn läuft eine Notenzeile mit, jede Note steht genau über ihrer Münze. Sie lässt
+sich wie die Tastenhilfe im Menü abschalten.
+
 Sterne und Rekorde liegen im `localStorage`, die Farben kommen aus der Visualisierung.
 Neue Lieder stehen in `src/game/levels.ts`, die Spielregeln in `src/game/run.ts`.
 

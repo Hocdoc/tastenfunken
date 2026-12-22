@@ -51,6 +51,8 @@ export function zoneOf(note: number): number {
 export class Run {
   readonly level: Level
   readonly coins: Coin[]
+  /** Die großen Münzen, eine je Ton der Melodie und in derselben Reihenfolge */
+  readonly mains: Coin[]
   readonly jump = new Jump()
   /** Zeit im Lied. Läuft bei Schwierigkeiten langsamer als die echte. */
   time = -LEAD_IN
@@ -74,12 +76,13 @@ export class Run {
     this.level = level
     this.listener = listener
     this.coins = level.melody.flatMap((tone) => coinsFor(tone))
+    this.mains = this.coins.filter((c) => !c.small)
     const last = level.melody.at(-1)!
     this.end = last.at + last.length + LEAD_OUT
   }
 
   get total(): number {
-    return this.coins.reduce((sum, c) => sum + (c.small ? 0 : 1), 0)
+    return this.mains.length
   }
 
   get finished(): boolean {
@@ -93,7 +96,7 @@ export class Run {
 
   /** Die nächste Münze, die noch zu holen ist */
   get next(): Coin | undefined {
-    return this.coins.find((c) => !c.small && c.state === 'waiting')
+    return this.mains.find((c) => c.state === 'waiting')
   }
 
   matches(coin: Coin, note: number): boolean {

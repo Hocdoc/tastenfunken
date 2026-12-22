@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { Jump, RISE } from '../src/game/jump'
 import { HIGHEST, LEVELS, LOWEST } from '../src/game/levels'
+import { engrave, isSharp, staffStep } from '../src/game/notation'
 import { fold, Run } from '../src/game/run'
 
 const STEP = 1 / 60
@@ -109,4 +110,34 @@ test('alle Töne der Level liegen im Spielumfang', () => {
     }
   }
   expect([21, 59, 60, 76, 77, 108].map(fold).every((n) => n >= LOWEST && n <= HIGHEST)).toBe(true)
+})
+
+test('Noten stehen auf der richtigen Linie', () => {
+  // C4 unter dem System, E4 unterste Linie, H4 Mittellinie, E5 oberster Zwischenraum
+  expect([60, 64, 71, 76].map(staffStep)).toEqual([0, 2, 6, 9])
+  expect(staffStep(75)).toBe(staffStep(74))
+  expect([74, 75, 68].map(isSharp)).toEqual([false, true, true])
+})
+
+test('Für Elise: Auftakt, Balken bis zum Taktstrich und Sechzehntelpausen', () => {
+  const { groups, rests } = engrave(level('elise'))
+  expect(groups.slice(0, 5).map((g) => g.length)).toEqual([2, 6, 1, 3, 1])
+  expect(groups[2]![0]!.tone.value).toBe(0.5)
+  expect(rests.length).toBeGreaterThan(0)
+  expect(rests.every((r) => r.value === 0.25)).toBe(true)
+})
+
+test.each(LEVELS.map((l) => l.id))('%s: die Notenzeile enthält jeden Ton genau einmal', (id) => {
+  const created = level(id)
+  const signs = engrave(created).groups.flat()
+  expect(signs.map((s) => s.tone)).toEqual(created.melody)
+})
+
+test('Takte von „Alle meine Entchen“ sind mit je vier Vierteln gefüllt', () => {
+  const { melody, bars } = level('entchen')
+  const edges = [0, ...bars, Infinity]
+  for (let i = 0; i < edges.length - 1; i++) {
+    const inside = melody.filter((t) => t.at >= edges[i]! - 1e-6 && t.at < edges[i + 1]! - 1e-6)
+    expect(inside.reduce((sum, t) => sum + t.value, 0)).toBe(4)
+  }
 })

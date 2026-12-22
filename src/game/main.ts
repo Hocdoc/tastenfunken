@@ -10,13 +10,15 @@ import { Synth } from '../synth'
 import { Voices } from '../voices'
 import { keepAwake } from '../wake-lock'
 import { MIDI_HELP, WebMidi, type MidiStatus } from '../web-midi'
-import { LEVELS, PLAYGROUND, type LevelInfo } from './levels'
+import { HIGHEST, LEVELS, LOWEST, PLAYGROUND, type LevelInfo } from './levels'
 import { loadRecords, saveRecord } from './records'
 import { fold, Run, type Listener } from './run'
 import { GameView } from './view'
 
 const HELP_KEY = 'tastenfunken.help'
+const NOTATION_KEY = 'tastenfunken.notation'
 
+const SVG = 'http://www.w3.org/2000/svg'
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('stage')
 const menu = $('menu')
@@ -27,6 +29,7 @@ const quitButton = $<HTMLButtonElement>('quit')
 const connectButton = $<HTMLButtonElement>('connect-game')
 const fullscreenButton = $<HTMLButtonElement>('fullscreen')
 const help = $<HTMLInputElement>('help')
+const notation = $<HTMLInputElement>('notation')
 const points = $('points')
 const series = $('series')
 
@@ -44,6 +47,7 @@ let run = new Run(PLAYGROUND, { landed: () => view.landed() })
 
 const listener: Listener = {
   landed: () => view.landed(),
+  caught: (coin, precise) => view.caught(coin, precise, run.series),
   missed: () => view.stumbled(),
   wrong: () => view.stumbled(),
   bass({ note }, seconds) {
@@ -104,6 +108,25 @@ function starsOf(count: number): SVGSVGElement[] {
   })
 }
 
+/** Die ersten Münzen eines Levels als kleines Bild */
+function previewOf(level: LevelInfo): SVGSVGElement {
+  const svg = document.createElementNS(SVG, 'svg')
+  svg.classList.add('preview')
+  svg.setAttribute('viewBox', '0 0 120 44')
+  svg.ariaHidden = 'true'
+  const tones = level.create().melody.slice(0, 11)
+  const end = tones.at(-1)!.at
+  for (const { note, at } of tones) {
+    const dot = document.createElementNS(SVG, 'circle')
+    dot.setAttribute('cx', String(5 + (at / end) * 110))
+    dot.setAttribute('cy', String(39 - ((note - LOWEST) / (HIGHEST - LOWEST)) * 34))
+    dot.setAttribute('r', '4')
+    dot.setAttribute('fill', palette.color(note))
+    svg.append(dot)
+  }
+  return svg
+}
+
 function showMenu(): void {
   const records = loadRecords()
   levelList.replaceChildren(
@@ -116,13 +139,16 @@ function showMenu(): void {
       name.textContent = level.name
       const hint = document.createElement('span')
       hint.className = 'level-hint'
-      hint.textContent = best ? `${level.hint} Rekord: ${best.points} Punkte` : level.hint
+      hint.textContent = best ? `${level.hint}. Rekord: ${best.points} Punkte` : level.hint
       const stars = document.createElement('span')
       stars.className = 'stars'
       stars.role = 'img'
       stars.ariaLabel = `${best?.stars ?? 0} von 3 Sternen`
       stars.append(...starsOf(best?.stars ?? 0))
-      button.append(name, hint, stars)
+      const play = document.createElement('span')
+      play.className = 'play'
+      play.append(createIcon('play'))
+      button.append(play, name, hint, previewOf(level), stars)
       button.addEventListener('click', () => start(level))
       const item = document.createElement('li')
       item.append(button)
@@ -175,7 +201,7 @@ function finish(level: LevelInfo): void {
 
 function showIntro(visible: boolean): void {
   $('intro').hidden = !visible
-  result.hidden = visible
+  result.hidden = $('other-levels').hidden = visible
 }
 
 function quit(): void {
@@ -196,6 +222,11 @@ addEventListener('keydown', (event) => {
 
 help.checked = recall(HELP_KEY) !== 'off'
 help.addEventListener('change', () => remember(HELP_KEY, help.checked ? 'on' : 'off'))
+view.notation = notation.checked = recall(NOTATION_KEY) !== 'off'
+notation.addEventListener('change', () => {
+  view.notation = notation.checked
+  remember(NOTATION_KEY, notation.checked ? 'on' : 'off')
+})
 
 // Vollbild
 
@@ -229,7 +260,9 @@ function frame(): void {
   setText(points, `${run.points} Punkte`)
   setText(series, run.series > 1 ? `${run.series} in Serie` : '')
   const pressed = new Set(voices.all.filter((v) => v.released === null).map((v) => fold(v.note)))
-  view.draw(run, pressed, help.checked, time, dt)
+  const sounding = new Array<number>(12).fill(0)
+  for (const { note, level } of [...voices.all, ...bass.all]) sounding[note % 12] = Math.max(sounding[note % 12]!, level)
+  view.draw({ run, pressed, sounding, help: help.checked, time, dt })
   if (current && run.finished) finish(current)
   requestAnimationFrame(frame)
 }

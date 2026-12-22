@@ -11,6 +11,7 @@
   <body>
     <svg hidden>
       <symbol id="icon-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5" /></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4A.8.8 0 0 0 7 4.6Z" /></symbol>
       <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6.1 6.7.9-4.9 4.6 1.2 6.7L12 17.6l-5.9 3.2 1.2-6.7L2.4 9.5l6.7-.9Z" /></symbol>
       <symbol id="icon-visual" viewBox="0 0 24 24"><path d="M4 11h3v10H4zM8.5 4h3v11h-3zM13 8h3v9h-3zM17.5 2h3v8h-3z" /></symbol>
       <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
@@ -39,11 +40,15 @@
         <button id="again" class="primary" type="button">Nochmal</button>
       </div>
       <div id="intro">
-        <h2>Jede Taste ist ein Sprung</h2>
+        <h2>Wähle ein Level</h2>
         <p>Je höher der Ton, desto höher springst du. Halte die Taste, um zu schweben.</p>
       </div>
+      <h3 id="other-levels" hidden>Oder wähle ein anderes Level</h3>
       <ul id="levels"></ul>
-      <label id="help-option"><input id="help" type="checkbox" checked /> Nächste Taste zeigen</label>
+      <div class="options">
+        <label><input id="help" type="checkbox" /> Nächste Taste zeigen</label>
+        <label><input id="notation" type="checkbox" /> Notenzeile zeigen</label>
+      </div>
       <div id="connection">
         <p id="midi-help" aria-live="polite"></p>
         <button id="connect-game" type="button">Klavier verbinden</button>
