@@ -13,6 +13,12 @@ pnpm test         # Tests
 pnpm build        # Typprüfung und Build nach dist/
 ```
 
+## Veröffentlichen
+
+Jeder Push auf `main` testet, baut und veröffentlicht die App über GitHub Pages
+(`.github/workflows/pages.yml`). Dafür muss im Repo unter „Settings“, „Pages“ als
+Quelle „GitHub Actions“ gewählt sein.
+
 ## Klavier verbinden
 
 USB-Kabel anstecken, Klavier einschalten, auf „Klavier verbinden“ klicken und
