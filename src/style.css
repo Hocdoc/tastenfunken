@@ -73,21 +73,41 @@ h1 {
   letter-spacing: -0.02em;
 }
 
-#picker {
+#visual-switch {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
-  min-width: 0;
+  align-items: center;
+}
+
+#visual-switch button {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: var(--target);
   padding: 0;
+  background: none;
   border: 0;
 }
 
+#visual-switch #visual-button {
+  min-width: 7.5rem;
+  font-weight: 600;
+  color: var(--brass);
+}
+
+#visual-switch button:hover {
+  color: var(--ivory);
+}
+
+#visual-switch .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 #picker label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   min-height: var(--target);
   color: var(--steel);
-  border-bottom: 3px solid transparent;
   cursor: pointer;
 }
 
@@ -96,9 +116,8 @@ h1 {
 }
 
 #picker label:has(:checked) {
-  color: var(--ivory);
+  color: var(--brass);
   font-weight: 600;
-  border-color: var(--brass);
 }
 
 #picker label:has(:focus-visible) {
@@ -250,7 +269,7 @@ button:focus-visible {
   }
 
   /* Solange das Skript noch nicht umgeräumt hat, soll nichts aufblitzen. */
-  #controls > #picker,
+  #visual-switch,
   .actions > .secondary {
     display: none;
   }
@@ -524,19 +543,19 @@ a:focus-visible {
   width: min(17rem, 100vw - 1.5rem);
 }
 
+#picker.dropdown {
+  --height: min(26rem, 100dvh - 1rem);
+}
+
 #more #picker {
   display: grid;
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid rgb(189 182 174 / 0.25);
-}
-
-#more #picker label {
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.75rem;
+  min-width: 0;
+  padding: 0 0 0.5rem;
+  margin: 0 0 0.5rem;
   border: 0;
-}
-
-#more #picker label:has(:checked) {
-  color: var(--brass);
+  border-bottom: 1px solid rgb(189 182 174 / 0.25);
 }
 
 #more .secondary {
@@ -589,9 +608,9 @@ a:focus-visible {
 @media (max-height: 480px) {
   #more:popover-open:has(#picker) {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.25fr 1fr;
     gap: 0 1.5rem;
-    width: 26rem;
+    width: min(34rem, 100vw - 1.5rem);
   }
 
   #more #picker {

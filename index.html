@@ -18,6 +18,8 @@
       <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
       <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></symbol>
       <symbol id="icon-game" viewBox="0 0 24 24"><path d="M2 19h20v2H2zM5 15a2 2 0 1 1 0 .1M9.5 11a2 2 0 1 1 0 .1M16.5 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" /></symbol>
+      <symbol id="icon-previous" viewBox="0 0 24 24"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.4" /></symbol>
+      <symbol id="icon-next" viewBox="0 0 24 24"><path d="M8.5 4.5 16 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.4" /></symbol>
       <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M3 5.5h18v2H3zM3 11h18v2H3zM3 16.5h18v2H3z" /></symbol>
     </svg>
 
@@ -25,9 +27,11 @@
 
     <header id="controls">
       <h1>Tastenfunken</h1>
-      <fieldset id="picker">
-        <legend class="visually-hidden">Visualisierung</legend>
-      </fieldset>
+      <div id="visual-switch">
+        <button id="previous-visual" type="button" aria-label="Vorige Visualisierung" title="Vorige Visualisierung (Pfeil links)"><svg class="icon" aria-hidden="true"><use href="#icon-previous" /></svg></button>
+        <button id="visual-button" type="button" popovertarget="picker" title="Visualisierung wählen"></button>
+        <button id="next-visual" type="button" aria-label="Nächste Visualisierung" title="Nächste Visualisierung (Pfeil rechts)"><svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg></button>
+      </div>
       <div class="actions">
         <p id="status" role="status"></p>
         <button id="stop" class="icon-button" type="button" aria-label="Wiedergabe beenden" title="Wiedergabe beenden" hidden><svg class="icon" aria-hidden="true"><use href="#icon-stop" /></svg></button>
@@ -46,6 +50,10 @@
     </header>
 
     <div id="more" class="dropdown" popover></div>
+
+    <fieldset id="picker" class="dropdown" popover>
+      <legend class="visually-hidden">Visualisierung</legend>
+    </fieldset>
 
     <fieldset id="palettes" class="dropdown" popover>
       <legend>Farben</legend>

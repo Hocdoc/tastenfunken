@@ -39,7 +39,7 @@ Handy daher nicht.
 
 ## Bedienung
 
-- Visualisierung oben wählen oder mit den Zifferntasten 1 bis 6, voreingestellt ist das Notenband
+- Visualisierung oben wählen, mit den Pfeiltasten durchblättern oder mit den Zifferntasten 1 bis 9 und 0 direkt aufrufen, voreingestellt ist das Notenband
 - Farben über den bunten Kreis in der Bedienleiste wählen
 - Ohne Klavier: Buchstaben A bis L (mit Umschalttaste lauter) oder die gezeichneten Tasten
 - Die Bedienleiste verschwindet beim Spielen und kommt bei Mausbewegung oder Tippen zurück

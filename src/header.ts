@@ -19,30 +19,35 @@ export function setUpHeader(signal: AbortSignal): void {
   const more = byId('more')!
   const secondary = document.querySelector<HTMLElement>('.secondary')!
   const actions = document.querySelector<HTMLElement>('.actions')!
-  const title = document.querySelector('h1')!
   // Auswahl der Visualisierung und Liste der Spiele gibt es nur auf der Hauptseite.
   const picker = byId('picker')
   const games = byId('games')
   const gamesButton = byId('games-button')
 
+  /** Macht aus einem Teil des Menüs wieder ein eigenes Aufklappmenü. */
+  const detach = (menu: HTMLElement | null) => {
+    if (!menu) return
+    menu.popover = 'auto'
+    menu.classList.add('dropdown')
+    document.body.append(menu)
+  }
+  const embed = (menu: HTMLElement | null, place: (menu: HTMLElement) => void) => {
+    if (!menu) return
+    menu.popover = null
+    menu.classList.remove('dropdown')
+    place(menu)
+  }
+
   const arrange = () => {
     if (compact.matches) {
-      if (picker) more.append(picker)
+      embed(picker, (menu) => more.append(menu))
       more.append(secondary)
-      if (games) {
-        games.popover = null
-        games.classList.remove('dropdown')
-        gamesButton!.after(games)
-      }
+      embed(games, (menu) => gamesButton!.after(menu))
     } else {
       if (more.matches(':popover-open')) more.hidePopover()
-      if (picker) title.after(picker)
       actions.append(secondary)
-      if (games) {
-        games.popover = 'auto'
-        games.classList.add('dropdown')
-        document.body.append(games)
-      }
+      detach(picker)
+      detach(games)
     }
   }
   arrange()

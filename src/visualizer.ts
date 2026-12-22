@@ -13,7 +13,7 @@ import { formatDuration, RecordingsDialog } from './recordings-dialog'
 import { Stage } from './stage'
 import { PALETTE_KEY, recall, remember } from './storage'
 import { VISUALS } from './visuals'
-import type { Visual } from './visuals/visual'
+import type { Visual, VisualDefinition } from './visuals/visual'
 import { Voices } from './voices'
 import { keepAwake } from './wake-lock'
 
@@ -27,6 +27,7 @@ export const mountVisualizer: Mount = ({ piano, synth, signal }) => {
   const canvas = $<HTMLCanvasElement>('stage')
   const controls = $('controls')
   const picker = $('picker')
+  const visualButton = $<HTMLButtonElement>('visual-button')
   const palettes = $('palettes')
   const games = $('games')
   const colorsButton = $<HTMLButtonElement>('colors')
@@ -80,6 +81,7 @@ export const mountVisualizer: Mount = ({ piano, synth, signal }) => {
   function selectVisual(id: string | null): void {
     const definition = VISUALS.find((v) => v.id === id) ?? VISUALS[0]!
     visual = definition.create()
+    visualButton.textContent = definition.name
     picker.querySelector<HTMLInputElement>(`[value="${definition.id}"]`)!.checked = true
   }
 
@@ -94,15 +96,34 @@ export const mountVisualizer: Mount = ({ piano, synth, signal }) => {
   }
 
   for (const { id, name } of VISUALS) addOption(picker, 'visual', id, name)
+  const choose = (definition: VisualDefinition | undefined) => {
+    if (definition) picker.querySelector<HTMLInputElement>(`[value="${definition.id}"]`)!.click()
+  }
+  const step = (by: number) => {
+    const current = VISUALS.findIndex(({ id }) => id === picker.querySelector<HTMLInputElement>(':checked')!.value)
+    choose(VISUALS[(current + by + VISUALS.length) % VISUALS.length])
+  }
+  $('previous-visual').addEventListener('click', () => step(-1))
+  $('next-visual').addEventListener('click', () => step(1))
+  dropBelow(visualButton, picker)
+  picker.addEventListener('click', (event) => {
+    // Mit der Maus gewählt: zuklappen. Die Pfeiltasten lösen auch Klicks aus, dann bleibt die Liste offen.
+    if (event.detail > 0 && picker.popover && (event.target as Element).closest('label')) picker.hidePopover()
+  })
   picker.addEventListener('change', (event) => {
     const { value } = event.target as HTMLInputElement
     selectVisual(value)
     remember(VISUAL_KEY, value)
   })
   addEventListener('keydown', (event) => {
-    const chosen = /^Digit[1-9]$/.test(event.code) ? VISUALS[Number(event.code.slice(5)) - 1] : undefined
-    if (!chosen || document.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
-    picker.querySelector<HTMLInputElement>(`[value="${chosen.id}"]`)!.click()
+    if (document.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
+    // Die 0 steht rechts neben der 9 und wählt daher den zehnten Eintrag.
+    const digit = /^Digit([0-9])$/.exec(event.code)
+    if (digit) choose(VISUALS[(Number(digit[1]) + 9) % 10])
+    // In einer Auswahl bewegen die Pfeiltasten schon die Markierung.
+    if (event.target instanceof HTMLInputElement) return
+    if (event.code === 'ArrowLeft') step(-1)
+    if (event.code === 'ArrowRight') step(1)
   }, { signal })
 
   selectVisual(recall(VISUAL_KEY))
