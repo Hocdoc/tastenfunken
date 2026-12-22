@@ -1,9 +1,9 @@
-import { EMBER } from '../color'
 import { keyFor } from '../keyboard-layout'
 import type { Voice } from '../voices'
 import type { Frame, Scene, Visual } from './visual'
 
 interface Spark {
+  /** Bestimmt nur die Farbe */
   note: number
   x: number
   y: number
@@ -20,7 +20,6 @@ const STREAK = 0.05
 
 /** Jeder Anschlag schlägt Funken. Fester Anschlag: mehr Funken, höherer Flug. */
 export class Sparks implements Visual {
-  readonly palette = EMBER
   private sparks: Spark[] = []
 
   noteOn(voice: Voice, scene: Scene): void {
@@ -29,7 +28,7 @@ export class Sparks implements Visual {
   }
 
   draw({ ctx, dt, voices, ...scene }: Frame): void {
-    const { floor, calm } = scene
+    const { floor, calm, palette } = scene
     const gravity = floor * 0.9
 
     ctx.globalCompositeOperation = 'lighter'
@@ -56,7 +55,7 @@ export class Sparks implements Visual {
       const left = 1 - s.age / s.life
       if (left <= 0) continue
       // Frisch geschlagene Funken sind weißglühend und nehmen dann die Farbe des Tons an.
-      ctx.strokeStyle = s.age < 0.09 ? '#fff8e8' : this.palette.color(s.note)
+      ctx.strokeStyle = s.age < 0.09 ? '#fff8e8' : palette.color(s.note)
       const thickness = s.size * (0.4 + 0.6 * left)
       const bright = Math.min(1, left * 1.6)
       ctx.beginPath()
@@ -69,7 +68,7 @@ export class Sparks implements Visual {
       ctx.lineWidth = thickness
       ctx.stroke()
       const head = thickness * 3.2
-      ctx.drawImage(this.palette.ember(s.note), s.x - head, s.y - head, head * 2, head * 2)
+      ctx.drawImage(palette.ember(s.note), s.x - head, s.y - head, head * 2, head * 2)
     }
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
@@ -84,7 +83,7 @@ export class Sparks implements Visual {
       const speed = Math.sqrt(2 * scene.floor * 0.9 * scene.floor * reach)
       const angle = (Math.random() - 0.5) * (0.35 + 0.5 * Math.random())
       this.sparks.push({
-        note: voice.note,
+        note: scene.palette.vary(voice.note),
         x: key.center + (Math.random() - 0.5) * key.width * 0.6,
         y: scene.floor,
         vx: Math.sin(angle) * speed,

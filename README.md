@@ -28,6 +28,7 @@ Handy daher nicht.
 ## Bedienung
 
 - Visualisierung oben wählen oder mit den Zifferntasten 1 bis 6, voreingestellt ist das Notenband
+- Farben über den bunten Kreis in der Bedienleiste wählen
 - Ohne Klavier: Buchstaben A bis L (mit Umschalttaste lauter) oder die gezeichneten Tasten
 - Die Bedienleiste verschwindet beim Spielen und kommt bei Mausbewegung oder Tippen zurück
 
@@ -46,6 +47,6 @@ Websitedaten löscht, löscht auch die Aufnahmen.
 
 In `src/visuals/` eine Klasse anlegen, die `Visual` aus `visual.ts` umsetzt, und
 sie in `src/visuals/index.ts` eintragen. `frame.voices` enthält alle klingenden
-Töne mit Anschlagstärke, Lautstärke und Zeiten. Die Farben kommen aus einer `Palette`
-(`src/color.ts`), sie färbt auch das Licht auf den Tasten. Bei Partikeln `frame.detail`
+Töne mit Anschlagstärke, Lautstärke und Zeiten. `frame.palette` ist die
+gewählte Farbwelt, neue kommen in `src/color.ts` dazu. Bei Partikeln `frame.detail`
 berücksichtigen, der Wert sinkt auf langsamen Geräten.

@@ -1,4 +1,4 @@
-import { GOLD } from '../color'
+import type { Palette } from '../color'
 import { keyFor } from '../keyboard-layout'
 import type { Voice } from '../voices'
 import { Dust } from './dust'
@@ -17,25 +17,24 @@ const HALO: [number, number][] = [
 
 /**
  * Glühende Balken steigen aus den Tasten auf und kühlen dabei ab, umwirbelt von
- * Goldstaub. Breiter Teil: Taste gedrückt. Schmaler Teil: Der Ton klingt durch
+ * leuchtendem Staub. Breiter Teil: Taste gedrückt. Schmaler Teil: Der Ton klingt durch
  * das Haltepedal weiter.
  */
 export class Ribbons implements Visual {
-  readonly palette = GOLD
   private readonly voices = new Set<Voice>()
   private readonly dust = new Dust()
   private readonly fills = new Map<number, CanvasGradient>()
-  private fillsFor = 0
+  private fillsFor: { floor: number; palette: Palette | null } = { floor: 0, palette: null }
 
-  noteOn(voice: Voice, { layout, floor, calm, detail }: Scene): void {
+  noteOn(voice: Voice, { layout, floor, calm, detail, palette }: Scene): void {
     const { center, width } = keyFor(layout, voice.note)
     const amount = detail * (calm ? 0.2 : 1)
     const unit = floor / 640
-    this.dust.emitMotes(voice.note, center, floor, width, (50 + 190 * voice.velocity) * amount, voice.velocity, unit)
-    if (!calm) this.dust.emitWisps(voice.note, center, floor, 2 + Math.round(voice.velocity * 4), voice.velocity, unit)
+    this.dust.emitMotes(palette, voice.note, center, floor, width, (50 + 190 * voice.velocity) * amount, voice.velocity, unit)
+    if (!calm) this.dust.emitWisps(palette, voice.note, center, floor, 2 + Math.round(voice.velocity * 4), voice.velocity, unit)
   }
 
-  draw({ ctx, time, dt, voices, layout, floor, calm, detail }: Frame): void {
+  draw({ ctx, time, dt, voices, layout, floor, calm, detail, palette }: Frame): void {
     for (const voice of voices) this.voices.add(voice)
     const speed = floor / SECONDS_ON_SCREEN
     const y = (t: number) => floor - (time - t) * speed
@@ -61,7 +60,7 @@ export class Ribbons implements Visual {
       const height = Math.max(4, bottom - top - 2)
       const strength = 0.7 + 0.3 * voice.velocity
 
-      ctx.fillStyle = this.fill(ctx, voice.note, floor)
+      ctx.fillStyle = this.fill(ctx, palette, voice.note, floor)
       if (y(end) > bottom) {
         ctx.globalAlpha = 0.3 * strength
         ctx.fillRect(key.center - 1, bottom, 2, y(end) - bottom)
@@ -90,26 +89,26 @@ export class Ribbons implements Visual {
       const expected = dt * detail * (calm ? 6 : 40 + 100 * voice.level)
       const count = Math.floor(expected) + (Math.random() < expected % 1 ? 1 : 0)
       const { center, width } = keyFor(layout, voice.note)
-      this.dust.emitMotes(voice.note, center, floor, width, count, 0.25 + 0.3 * voice.level, unit)
+      this.dust.emitMotes(palette, voice.note, center, floor, width, count, 0.25 + 0.3 * voice.level, unit)
     }
-    this.dust.draw(ctx, this.palette, time, dt, unit)
+    this.dust.draw(ctx, palette, time, dt, unit)
     ctx.globalCompositeOperation = 'source-over'
   }
 
-  /** Farbverlauf über die ganze Höhe: unten weißglühend, dann in der Farbe des Tons, oben verblassend. */
-  private fill(ctx: CanvasRenderingContext2D, note: number, floor: number): CanvasGradient {
-    if (this.fillsFor !== floor) {
+  /** Farbverlauf über die ganze Höhe: unten weißglühend, dann in der Farbe des Tons, oben in Nachbarfarben auslaufend. */
+  private fill(ctx: CanvasRenderingContext2D, palette: Palette, note: number, floor: number): CanvasGradient {
+    if (this.fillsFor.floor !== floor || this.fillsFor.palette !== palette) {
       this.fills.clear()
-      this.fillsFor = floor
+      this.fillsFor = { floor, palette }
     }
     let gradient = this.fills.get(note)
     if (!gradient) {
       gradient = ctx.createLinearGradient(0, floor, 0, 0)
       gradient.addColorStop(0, '#fffbe9')
-      gradient.addColorStop(0.05, '#fff0bd')
-      gradient.addColorStop(0.2, this.palette.color(note))
-      gradient.addColorStop(0.7, this.palette.color(note, 0.85))
-      gradient.addColorStop(1, this.palette.color(note, 0))
+      gradient.addColorStop(0.04, palette.color(note + 12))
+      gradient.addColorStop(0.18, palette.color(note))
+      gradient.addColorStop(0.7, palette.color(note - 14, 0.9))
+      gradient.addColorStop(1, palette.color(note - 20, 0))
       this.fills.set(note, gradient)
     }
     return gradient

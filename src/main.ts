@@ -1,5 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
+import { PALETTES } from './color'
 import { createDemo } from './demo'
 import { setIcon, setLabel } from './icon'
 import { parseMidi, type MidiMessage } from './midi-message'
@@ -15,13 +16,16 @@ import { Voices } from './voices'
 import { keepAwake } from './wake-lock'
 import { WebMidi, type MidiStatus } from './web-midi'
 
-const STORAGE_KEY = 'tastenfunken.visual'
+const VISUAL_KEY = 'tastenfunken.visual'
+const PALETTE_KEY = 'tastenfunken.palette'
 const HIDE_CONTROLS_AFTER = 3500
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('stage')
 const controls = $('controls')
 const picker = $('picker')
+const palettes = $('palettes')
+const colorsButton = $<HTMLButtonElement>('colors')
 const welcome = $('welcome')
 const welcomeText = $('welcome-text')
 const connectButton = $<HTMLButtonElement>('connect')
@@ -76,23 +80,37 @@ function selectVisual(id: string | null): void {
   picker.querySelector<HTMLInputElement>(`[value="${definition.id}"]`)!.checked = true
 }
 
-for (const { id, name } of VISUALS) {
+function addOption(container: HTMLElement, group: string, id: string, ...content: (string | Node)[]): void {
   const label = document.createElement('label')
   const input = document.createElement('input')
   input.type = 'radio'
-  input.name = 'visual'
+  input.name = group
   input.value = id
-  label.append(input, name)
-  picker.append(label)
+  label.append(input, ...content)
+  container.append(label)
 }
-picker.addEventListener('change', (event) => {
-  const { value } = event.target as HTMLInputElement
-  selectVisual(value)
+
+function remember(key: string, value: string): void {
   try {
-    localStorage.setItem(STORAGE_KEY, value)
+    localStorage.setItem(key, value)
   } catch {
     // Ohne Speicher gilt die Auswahl nur bis zum Neuladen.
   }
+}
+
+function recall(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+for (const { id, name } of VISUALS) addOption(picker, 'visual', id, name)
+picker.addEventListener('change', (event) => {
+  const { value } = event.target as HTMLInputElement
+  selectVisual(value)
+  remember(VISUAL_KEY, value)
 })
 addEventListener('keydown', (event) => {
   const chosen = /^Digit[1-9]$/.test(event.code) ? VISUALS[Number(event.code.slice(5)) - 1] : undefined
@@ -100,13 +118,35 @@ addEventListener('keydown', (event) => {
   picker.querySelector<HTMLInputElement>(`[value="${chosen.id}"]`)!.click()
 })
 
-let stored: string | null = null
-try {
-  stored = localStorage.getItem(STORAGE_KEY)
-} catch {
-  // Speicher gesperrt, dann startet die erste Visualisierung.
+selectVisual(recall(VISUAL_KEY))
+
+// Farben wählen
+
+function selectPalette(id: string | null): void {
+  const palette = PALETTES.find((p) => p.id === id) ?? PALETTES[0]!
+  stage.scene.palette = palette
+  colorsButton.querySelector<HTMLElement>('.swatch')!.style.background = palette.css
+  palettes.querySelector<HTMLInputElement>(`[value="${palette.id}"]`)!.checked = true
 }
-selectVisual(stored)
+
+for (const { id, name, css } of PALETTES) {
+  const swatch = document.createElement('span')
+  swatch.className = 'swatch'
+  swatch.style.background = css
+  addOption(palettes, 'palette', id, swatch, name)
+}
+palettes.addEventListener('change', (event) => {
+  const { value } = event.target as HTMLInputElement
+  selectPalette(value)
+  remember(PALETTE_KEY, value)
+})
+// Das Menü klappt direkt unter seinem Knopf auf.
+palettes.addEventListener('beforetoggle', () => {
+  const button = colorsButton.getBoundingClientRect()
+  palettes.style.setProperty('--below-button', `${button.bottom + 8}px`)
+  palettes.style.right = `${Math.max(12, innerWidth - button.right - 60)}px`
+})
+selectPalette(recall(PALETTE_KEY))
 
 // Verbindung zum Klavier
 
@@ -245,7 +285,8 @@ function updateControls(): void {
   const idle = performance.now() - lastInteraction > HIDE_CONTROLS_AFTER
   const busy = welcome.hidden && voices.all.length > 0
   const focused = controls.querySelector(':focus-visible') !== null
-  if (!idle || focused || !welcome.hidden) document.body.classList.remove('quiet')
+  const choosing = palettes.matches(':popover-open')
+  if (!idle || focused || choosing || !welcome.hidden) document.body.classList.remove('quiet')
   else if (busy) document.body.classList.add('quiet')
 }
 

@@ -1,6 +1,7 @@
 import type { Palette } from '../color'
 
 interface Mote {
+  /** Bestimmt nur die Farbe */
   note: number
   x: number
   y: number
@@ -28,20 +29,20 @@ const MAX_MOTES = 2600
 const MAX_WISPS = 60
 const WISP_POINTS = 18
 
-/** Goldstaub, der in Wirbeln aufsteigt, dazu einzelne längere Lichtfäden. */
+/** Glühender Staub, der in Wirbeln aufsteigt, dazu einzelne längere Lichtfäden. */
 export class Dust {
   private motes: Mote[] = []
   private wisps: Wisp[] = []
 
   /** power: 0 bis 1, bestimmt Tempo und Höhe */
-  emitMotes(note: number, x: number, y: number, spread: number, count: number, power: number, unit: number): void {
+  emitMotes(palette: Palette, note: number, x: number, y: number, spread: number, count: number, power: number, unit: number): void {
     const swirl = note * 1.7 + Math.floor(Math.random() * 3)
     const free = MAX_MOTES - this.motes.length
     for (let i = 0; i < Math.min(count, free); i++) {
       const angle = (Math.random() - 0.5) * 2.1
       const speed = (60 + 520 * power * Math.random()) * unit
       this.motes.push({
-        note,
+        note: palette.vary(note),
         x: x + (Math.random() - 0.5) * spread,
         y,
         vx: Math.sin(angle) * speed,
@@ -55,12 +56,12 @@ export class Dust {
     }
   }
 
-  emitWisps(note: number, x: number, y: number, count: number, power: number, unit: number): void {
+  emitWisps(palette: Palette, note: number, x: number, y: number, count: number, power: number, unit: number): void {
     for (let i = 0; i < count && this.wisps.length < MAX_WISPS; i++) {
       const angle = (Math.random() - 0.5) * 0.9
       const speed = (220 + 420 * power * (0.5 + 0.5 * Math.random())) * unit
       this.wisps.push({
-        note,
+        note: palette.vary(note, 0.4),
         points: [{ x, y }],
         vx: Math.sin(angle) * speed,
         vy: -Math.cos(angle) * speed,

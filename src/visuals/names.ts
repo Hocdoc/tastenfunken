@@ -1,5 +1,5 @@
 import { NOTE_NAMES } from '../chord'
-import { drawLight, GOLD } from '../color'
+import { drawLight } from '../color'
 import type { Voice } from '../voices'
 import type { Frame, Visual } from './visual'
 
@@ -18,7 +18,6 @@ interface Shown {
 
 /** Zeigt nur, was gerade angeschlagen wurde: den Notennamen, so groß wie möglich. */
 export class Names implements Visual {
-  readonly palette = GOLD
   private shown: Shown[] = []
   private struck = 0
 
@@ -34,7 +33,7 @@ export class Names implements Visual {
     this.shown.sort((a, b) => a.voice.note - b.voice.note)
   }
 
-  draw({ ctx, time, dt, width, top, floor, calm }: Frame): void {
+  draw({ ctx, time, dt, width, top, floor, calm, palette }: Frame): void {
     if (this.shown.length === 0) return
     ctx.font = FONT
     ctx.textAlign = 'left'
@@ -58,15 +57,16 @@ export class Names implements Visual {
 
       ctx.globalCompositeOperation = 'lighter'
       const center = x + nameWidth / 2
-      drawLight(ctx, this.palette.glow(voice.note), center, middle, nameWidth * 1.1, item.light * 0.5, capHeight * scale * 1.3)
+      drawLight(ctx, palette.glow(voice.note), center, middle, nameWidth * 1.1, item.light * 0.5, capHeight * scale * 1.3)
       ctx.globalCompositeOperation = 'source-over'
 
       ctx.save()
       ctx.translate(x, baseline)
       ctx.scale(scale, scale)
       const gradient = ctx.createLinearGradient(0, -capHeight, 0, 0)
-      gradient.addColorStop(0, this.palette.color(voice.note))
-      gradient.addColorStop(1, '#fff6d8')
+      gradient.addColorStop(0, palette.color(voice.note - 14))
+      gradient.addColorStop(0.5, palette.color(voice.note))
+      gradient.addColorStop(1, palette.color(voice.note + 16))
       ctx.globalAlpha = Math.min(1, item.light)
       ctx.fillStyle = gradient
       ctx.fillText(name, 0, 0)

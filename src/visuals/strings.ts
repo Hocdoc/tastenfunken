@@ -1,4 +1,3 @@
-import { GOLD } from '../color'
 import { FIRST_NOTE, keyFor, type Key } from '../keyboard-layout'
 import type { Voice } from '../voices'
 import type { Frame, Visual } from './visual'
@@ -12,8 +11,7 @@ function stringLength(t: number): number {
 
 /** 88 Saiten wie im Flügel. Angeschlagene Saiten schwingen aus. */
 export class Strings implements Visual {
-  readonly palette = GOLD
-  draw({ ctx, time, voices, layout, floor, top, calm }: Frame): void {
+  draw({ ctx, time, voices, layout, floor, top, calm, palette }: Frame): void {
     const height = floor - top
     const topOf = (key: Key) => floor - height * stringLength(key.center / layout.width)
 
@@ -24,7 +22,9 @@ export class Strings implements Visual {
       if (v.level > (sounding.get(note)?.level ?? 0)) sounding.set(note, v)
     }
 
-    ctx.strokeStyle = '#d6a64b'
+    const rim = ctx.createLinearGradient(0, 0, layout.width, 0)
+    for (let i = 0; i <= 8; i++) rim.addColorStop(i / 8, palette.color(FIRST_NOTE + Math.round((i / 8) * 87), 0.85))
+    ctx.strokeStyle = rim
     ctx.lineWidth = 3
     ctx.beginPath()
     for (const key of layout.keys) ctx.lineTo(key.center, topOf(key))
@@ -60,13 +60,13 @@ export class Strings implements Visual {
       }
 
       // Das Auge sieht eine schwingende Saite als unscharfen Bauch.
-      ctx.fillStyle = this.palette.color(voice.note, 0.12 + 0.2 * voice.level)
+      ctx.fillStyle = palette.color(voice.note - 14, 0.16 + 0.26 * voice.level)
       ctx.beginPath()
       trace((s) => amplitude * Math.sin(Math.PI * s))
       trace((s) => -amplitude * Math.sin(Math.PI * s), true)
       ctx.fill()
 
-      ctx.strokeStyle = this.palette.color(voice.note)
+      ctx.strokeStyle = palette.color(voice.note)
       ctx.beginPath()
       trace((s) =>
         calm

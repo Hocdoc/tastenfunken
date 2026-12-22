@@ -1,4 +1,4 @@
-import { drawLight, type Palette } from './color'
+import { drawLight, PALETTES, type Palette } from './color'
 import { drawFlare, lightOf } from './flare'
 import { createLayout, keyAt, keyFor, type Key } from './keyboard-layout'
 import type { Scene, Visual } from './visuals/visual'
@@ -34,8 +34,8 @@ export class Stage {
     ctx.fillStyle = this.background
     ctx.fillRect(0, 0, scene.width, scene.floor + FELT + scene.layout.height)
     visual.draw({ ...scene, ctx, voices, time, dt })
-    this.drawKeyboard(voices, visual.palette)
-    this.drawFlares(voices, visual.palette, time)
+    this.drawKeyboard(voices, scene.palette)
+    this.drawFlares(voices, scene.palette, time)
   }
 
   keyAt(clientX: number, clientY: number): Key | null {
@@ -79,6 +79,7 @@ export class Stage {
       layout: createLayout(width, keyboardHeight),
       calm: this.reducedMotion.matches,
       detail: this.scene?.detail ?? 1,
+      palette: this.scene?.palette ?? PALETTES[0]!,
     }
   }
 

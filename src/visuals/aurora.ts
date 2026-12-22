@@ -1,43 +1,44 @@
-import { POLAR } from '../color'
+import type { Palette } from '../color'
 import { keyFor } from '../keyboard-layout'
 import type { Frame, Visual } from './visual'
 
-const curtains = new Map<number, HTMLCanvasElement>()
+const curtains = new WeakMap<Palette, Map<number, HTMLCanvasElement>>()
 
-/** Lichtvorhang einer Note: seitlich weich, unten hell, nach oben auslaufend. */
-function curtain(note: number): HTMLCanvasElement {
-  let sprite = curtains.get(note)
+/** Lichtvorhang einer Note: seitlich weich, unten hell und nach oben in eine andere Farbe auslaufend. */
+function curtain(palette: Palette, note: number): HTMLCanvasElement {
+  let sprites = curtains.get(palette)
+  if (!sprites) curtains.set(palette, (sprites = new Map()))
+  let sprite = sprites.get(note)
   if (!sprite) {
     sprite = document.createElement('canvas')
     sprite.width = 64
     sprite.height = 256
     const ctx = sprite.getContext('2d')!
+    const up = ctx.createLinearGradient(0, 256, 0, 0)
+    up.addColorStop(0, palette.color(note, 0.5))
+    up.addColorStop(0.08, palette.color(note))
+    up.addColorStop(0.45, palette.color(note + 16, 0.6))
+    up.addColorStop(1, palette.color(note + 30, 0))
+    ctx.fillStyle = up
+    ctx.fillRect(0, 0, 64, 256)
+    ctx.globalCompositeOperation = 'destination-in'
     const across = ctx.createLinearGradient(0, 0, 64, 0)
     for (let i = 0; i <= 8; i++) {
       const d = (i / 8 - 0.5) * 2
-      across.addColorStop(i / 8, POLAR.color(note, Math.exp(-d * d * 5) * (1 - d * d)))
+      across.addColorStop(i / 8, `rgba(0, 0, 0, ${Math.exp(-d * d * 5) * (1 - d * d)})`)
     }
     ctx.fillStyle = across
     ctx.fillRect(0, 0, 64, 256)
-    ctx.globalCompositeOperation = 'destination-in'
-    const up = ctx.createLinearGradient(0, 0, 0, 256)
-    up.addColorStop(0, 'rgba(0, 0, 0, 0)')
-    up.addColorStop(0.55, 'rgba(0, 0, 0, 0.45)')
-    up.addColorStop(0.92, 'rgba(0, 0, 0, 1)')
-    up.addColorStop(1, 'rgba(0, 0, 0, 0.5)')
-    ctx.fillStyle = up
-    ctx.fillRect(0, 0, 64, 256)
-    curtains.set(note, sprite)
+    sprites.set(note, sprite)
   }
   return sprite
 }
 
 /** Ruhige Lichtvorhänge, die langsam aufziehen und lange nachleuchten. */
 export class Aurora implements Visual {
-  readonly palette = POLAR
   private readonly light = new Float32Array(128)
 
-  draw({ ctx, time, dt, voices, layout, floor, width, calm }: Frame): void {
+  draw({ ctx, time, dt, voices, layout, floor, width, calm, palette }: Frame): void {
     const target = new Float32Array(128)
     for (const v of voices) target[v.note] = Math.max(target[v.note]!, v.level)
 
@@ -62,7 +63,7 @@ export class Aurora implements Visual {
         ctx.transform(1, 0, -lean, 1, center, floor)
         ctx.globalAlpha = Math.min(1, light * (0.42 - layer * 0.1))
         const layerWidth = w * (0.8 + layer * 0.9)
-        ctx.drawImage(curtain(note), -layerWidth / 2, -h, layerWidth, h)
+        ctx.drawImage(curtain(palette, note), -layerWidth / 2, -h, layerWidth, h)
       }
     }
     ctx.restore()
