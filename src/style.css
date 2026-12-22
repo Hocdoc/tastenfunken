@@ -117,10 +117,6 @@ h1 {
 }
 
 #status {
-  color: var(--steel);
-}
-
-#status.connected {
   color: var(--brass);
 }
 
@@ -233,9 +229,11 @@ button:focus-visible {
   }
 }
 
-#imprint {
+dialog {
   margin: auto;
-  max-width: calc(100vw - 2.5rem);
+  max-width: min(36rem, 100vw - 2.5rem);
+  max-height: calc(100dvh - 2.5rem);
+  overflow-y: auto;
   padding: 1.5rem 1.75rem;
   color: var(--ivory);
   background: #1a171b;
@@ -243,11 +241,11 @@ button:focus-visible {
   border-radius: 6px;
 }
 
-#imprint::backdrop {
+dialog::backdrop {
   background: rgb(0 0 0 / 0.6);
 }
 
-#imprint h2 {
+dialog h2 {
   font-size: 1.25rem;
 }
 
@@ -262,12 +260,135 @@ button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-#imprint button {
+dialog button {
   min-height: var(--target);
   padding: 0 1rem;
   background: none;
   border: 1px solid var(--steel);
   border-radius: 4px;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-right: 0.45em;
+  background: #ff4242;
+  border-radius: 50%;
+}
+
+#record {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bleibt sichtbar, wenn die Bedienleiste beim Spielen verschwindet. */
+.recording.quiet::after {
+  content: '';
+  position: fixed;
+  top: max(1.25rem, env(safe-area-inset-top));
+  right: max(1.25rem, env(safe-area-inset-right));
+  width: 0.75rem;
+  height: 0.75rem;
+  background: #ff4242;
+  border-radius: 50%;
+}
+
+#recordings {
+  width: 36rem;
+}
+
+#recordings p {
+  margin-top: 0.75rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+#recordings p:empty {
+  display: none;
+}
+
+#recordings-notice {
+  color: var(--brass);
+}
+
+#recordings-list {
+  margin-top: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+#recordings-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid rgb(189 182 174 / 0.2);
+}
+
+#recordings-list input {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+}
+
+#recordings-list input:hover,
+#recordings-list input:focus {
+  border-color: var(--steel);
+  outline: 0;
+}
+
+#recordings-list input:focus-visible {
+  border-color: var(--brass);
+}
+
+#recordings-list span {
+  grid-row: 2;
+  color: var(--steel);
+}
+
+#recordings-list button {
+  grid-row: 1 / span 2;
+}
+
+#recordings-list .quiet-button {
+  padding: 0;
+  color: var(--steel);
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.fine-print {
+  color: var(--steel);
+}
+
+#recordings form {
+  margin-top: 1rem;
+}
+
+@media (max-width: 480px) {
+  #recordings-list li {
+    grid-template-columns: auto auto 1fr;
+  }
+
+  #recordings-list input,
+  #recordings-list span {
+    grid-column: 1 / -1;
+  }
+
+  #recordings-list button {
+    grid-row: 3;
+    justify-self: start;
+    margin-top: 0.5rem;
+  }
 }
 
 .visually-hidden {

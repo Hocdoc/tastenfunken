@@ -27,6 +27,10 @@ export class Voices {
   private voices: Voice[] = []
   private sustain = false
 
+  get pedalDown(): boolean {
+    return this.sustain
+  }
+
   get all(): readonly Voice[] {
     return this.voices
   }

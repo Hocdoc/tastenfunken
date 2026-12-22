@@ -19,7 +19,10 @@
       <div class="actions">
         <p id="status" role="status"></p>
         <button id="connect-again" type="button" hidden>Klavier verbinden</button>
-        <button id="demo" type="button">Demo ansehen</button>
+        <button id="stop" type="button" hidden>Wiedergabe beenden</button>
+        <button id="record" type="button"><span class="dot" aria-hidden="true"></span><span id="record-label">Aufnehmen</span></button>
+        <button id="show-recordings" type="button">Meine Aufnahmen</button>
+        <button id="demo" type="button">Demo</button>
         <button id="fullscreen" type="button">Vollbild</button>
         <button id="show-imprint" type="button">Impressum</button>
       </div>
@@ -31,6 +34,17 @@
       <button id="connect" type="button">Klavier verbinden</button>
       <p class="hint">Kein Klavier zur Hand? Spiel <span class="has-keyboard">mit den Buchstaben A bis L oder</span> auf den gezeichneten Tasten unten.</p>
     </main>
+
+    <dialog id="recordings" aria-labelledby="recordings-title" closedby="any">
+      <h2 id="recordings-title">Meine Aufnahmen</h2>
+      <p id="recordings-notice" role="status"></p>
+      <p id="recordings-empty">Noch keine Aufnahme. Klick auf „Aufnehmen“ und spiel los, die Stille vor dem ersten Ton wird weggeschnitten.</p>
+      <ul id="recordings-list"></ul>
+      <p class="fine-print">Aufnahmen liegen nur in diesem Browser auf diesem Gerät.</p>
+      <form method="dialog">
+        <button>Schließen</button>
+      </form>
+    </dialog>
 
     <dialog id="imprint" aria-labelledby="imprint-title" closedby="any">
       <h2 id="imprint-title">Impressum</h2>

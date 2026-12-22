@@ -1,10 +1,5 @@
 import type { MidiMessage } from './midi-message'
-
-export interface TimedMessage {
-  /** Sekunden ab Beginn des Stücks */
-  at: number
-  message: MidiMessage
-}
+import type { TimedMessage } from './player'
 
 /**
  * Beethoven, „Für Elise“ WoO 59, Takte 1 bis 22, der A-Teil mit Wiederholung.
@@ -96,24 +91,4 @@ export function createDemo(): TimedMessage[] {
   // Bei gleicher Zeit zuerst loslassen, dann anschlagen.
   const order = (m: MidiMessage) => (m.type === 'noteOn' ? 1 : 0)
   return events.sort((a, b) => a.at - b.at || order(a.message) - order(b.message))
-}
-
-/** Spielt Ereignisse im Takt der Bildschleife ab. */
-export class Player {
-  private position = 0
-  private next = 0
-
-  constructor(
-    private readonly events: readonly TimedMessage[],
-    private readonly onMessage: (message: MidiMessage) => void,
-  ) {}
-
-  /** Liefert false, sobald alles gespielt ist. */
-  advance(dt: number): boolean {
-    this.position += dt
-    while (this.next < this.events.length && this.events[this.next]!.at <= this.position) {
-      this.onMessage(this.events[this.next++]!.message)
-    }
-    return this.next < this.events.length
-  }
 }

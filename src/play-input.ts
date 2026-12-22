@@ -13,6 +13,8 @@ type Send = (message: MidiMessage) => void
 export function listenToComputerKeyboard(send: Send): void {
   const down = new Map<string, number>()
   addEventListener('keydown', (event) => {
+    // In einem offenen Fenster wird getippt, nicht gespielt.
+    if (document.querySelector('dialog[open]')) return
     const index = CODES.indexOf(event.code)
     if (index < 0 || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
     if (down.has(event.code)) return

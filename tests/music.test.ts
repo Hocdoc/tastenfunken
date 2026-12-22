@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { chordName } from '../src/chord'
-import { createDemo, Player, voiceOf } from '../src/demo'
+import { createDemo, voiceOf } from '../src/demo'
 import { createLayout, keyAt, keyFor } from '../src/keyboard-layout'
+import { Player } from '../src/player'
 import { Voices } from '../src/voices'
 
 test('Klaviatur hat 88 Tasten, davon 36 schwarze, und füllt die Breite', () => {

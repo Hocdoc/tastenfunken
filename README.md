@@ -31,7 +31,15 @@ Handy daher nicht.
 - Ohne Klavier: Buchstaben A bis L (mit Umschalttaste lauter) oder die gezeichneten Tasten
 - Die Bedienleiste verschwindet beim Spielen und kommt bei Mausbewegung oder Tippen zurück
 
-Die App erzeugt selbst keinen Ton.
+## Ton
+
+Das verbundene Klavier klingt selbst, die App bleibt dabei stumm. Für Demo,
+Wiedergabe und das Spiel ohne Klavier berechnet sie einen einfachen Klavierklang.
+
+## Aufnahmen
+
+„Aufnehmen“ hält Anschläge und Pedal fest, keinen Ton. Gespeichert wird im
+`localStorage` des Browsers. Wer die Websitedaten löscht, löscht auch die Aufnahmen.
 
 ## Neue Visualisierung
 

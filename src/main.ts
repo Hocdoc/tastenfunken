@@ -1,9 +1,13 @@
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
-import { createDemo, Player } from './demo'
+import { createDemo } from './demo'
 import { parseMidi, type MidiMessage } from './midi-message'
 import { listenToComputerKeyboard, listenToPointer } from './play-input'
+import { Player, type TimedMessage } from './player'
+import { Recorder } from './recording'
+import { formatDuration, RecordingsDialog } from './recordings-dialog'
 import { Stage } from './stage'
+import { Synth } from './synth'
 import { VISUALS } from './visuals'
 import type { Visual } from './visuals/visual'
 import { Voices } from './voices'
@@ -23,33 +27,44 @@ const connectButton = $<HTMLButtonElement>('connect')
 const connectAgainButton = $<HTMLButtonElement>('connect-again')
 const status = $('status')
 const demoButton = $<HTMLButtonElement>('demo')
+const stopButton = $<HTMLButtonElement>('stop')
+const recordButton = $<HTMLButtonElement>('record')
+const recordLabel = $('record-label')
 const fullscreenButton = $<HTMLButtonElement>('fullscreen')
 
 const now = () => performance.now() / 1000
 const voices = new Voices()
 const stage = new Stage(canvas, controls)
+const synth = new Synth()
 let visual: Visual
-let demo: Player | null = null
+/** Läuft gerade eine Demo oder Aufnahme? */
+let player: Player | null = null
+let recorder: Recorder | null = null
+let recordingSince = 0
 
-function play(message: MidiMessage, time = now()): void {
+function play(message: MidiMessage, time: number, audible: boolean): void {
   const voice = voices.handle(message, time)
-  if (voice) visual.noteOn?.(voice, stage.scene)
+  if (!voice) return
+  visual.noteOn?.(voice, stage.scene)
+  if (audible) synth.play(voice, now())
 }
 
-/** Eigenes Spiel hat Vorrang vor der Demo. */
-function playLive(message: MidiMessage, time?: number): void {
+/** Eigenes Spiel. Es hat Vorrang vor Demo und Wiedergabe und landet in der Aufnahme. */
+function playLive(message: MidiMessage, time: number, audible: boolean): void {
   if (message.type === 'noteOn') {
-    stopDemo()
+    stopPlayback()
     showWelcome(false)
   }
-  play(message, time)
+  recorder?.add(message, time)
+  play(message, time, audible)
 }
 
 /** Ist der Willkommenstext weg, wandert der Weg zur Verbindung in die Bedienleiste. */
 function showWelcome(visible: boolean): void {
   welcome.hidden = !visible
-  status.hidden = visible // steht dann schon im Willkommenstext
-  connectAgainButton.hidden = visible || midi.status.state === 'connected'
+  const connected = midi.status.state === 'connected'
+  status.hidden = !connected
+  connectAgainButton.hidden = visible || connected
 }
 
 // Visualisierung wählen
@@ -80,7 +95,7 @@ picker.addEventListener('change', (event) => {
 })
 addEventListener('keydown', (event) => {
   const chosen = /^Digit[1-9]$/.test(event.code) ? VISUALS[Number(event.code.slice(5)) - 1] : undefined
-  if (!chosen || event.ctrlKey || event.metaKey || event.altKey) return
+  if (!chosen || document.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey) return
   picker.querySelector<HTMLInputElement>(`[value="${chosen.id}"]`)!.click()
 })
 
@@ -103,55 +118,101 @@ const WELCOME_TEXT: Record<Exclude<MidiStatus['state'], 'connected'>, string> = 
 
 function showStatus(state: MidiStatus): void {
   const connected = state.state === 'connected'
-  status.textContent = connected ? state.names.join(', ') : 'Kein Klavier verbunden'
-  status.classList.toggle('connected', connected)
+  status.textContent = connected ? state.names.join(', ') : ''
   keepAwake(connected)
   connectButton.hidden = state.state !== 'idle'
   if (connected) {
     showWelcome(false)
   } else {
     // Beim Ausstecken kommt kein Note-Off mehr, die Töne blieben sonst hängen.
-    if (!demo) voices.handle({ type: 'allOff' }, now())
+    if (!player) playLive({ type: 'allOff' }, now(), false)
     welcomeText.textContent = WELCOME_TEXT[state.state]
-    showWelcome(demo === null)
+    showWelcome(player === null && recorder === null)
   }
 }
 
 const midi = new WebMidi((data, time) => {
   const message = parseMidi(data)
-  if (message) playLive(message, time)
+  // Das Klavier klingt selbst, die App bleibt dabei stumm.
+  if (message) playLive(message, time, false)
 }, showStatus)
 showStatus(midi.status)
 void midi.reconnect()
 connectButton.addEventListener('click', () => void midi.connect())
 connectAgainButton.addEventListener('click', () => {
-  stopDemo()
+  stopPlayback()
   showWelcome(true)
   void midi.connect()
 })
 
-listenToComputerKeyboard(playLive)
-listenToPointer(canvas, stage, playLive)
+const playOnScreen = (message: MidiMessage) => playLive(message, now(), true)
+listenToComputerKeyboard(playOnScreen)
+listenToPointer(canvas, stage, playOnScreen)
 
-// Demo
+// Demo und Wiedergabe
 
-function stopDemo(): void {
-  if (!demo) return
-  demo = null
-  play({ type: 'allOff' })
-  demoButton.textContent = 'Demo ansehen'
+function startPlayback(events: readonly TimedMessage[]): void {
+  play({ type: 'allOff' }, now(), false)
+  synth.wake()
+  player = new Player(events, (message, late) => play(message, now() - late, true))
+  showWelcome(false)
+  updateButtons()
 }
+
+function stopPlayback(): void {
+  if (!player) return
+  player = null
+  play({ type: 'allOff' }, now(), false)
+  updateButtons()
+}
+
+function updateButtons(): void {
+  stopButton.hidden = !player
+  demoButton.hidden = recordButton.hidden = player !== null
+  document.body.classList.toggle('recording', recorder !== null)
+  recordLabel.textContent = recorder ? 'Aufnahme beenden' : 'Aufnehmen'
+}
+
 demoButton.addEventListener('click', () => {
-  if (demo) {
-    stopDemo()
-    showWelcome(midi.status.state !== 'connected')
+  finishRecording()
+  startPlayback(createDemo())
+})
+stopButton.addEventListener('click', () => {
+  stopPlayback()
+  showWelcome(midi.status.state !== 'connected')
+})
+
+// Aufnahme
+
+const recordings = new RecordingsDialog(({ events }) => startPlayback(events))
+$('show-recordings').addEventListener('click', () => {
+  if (!finishRecording()) recordings.open()
+})
+
+recordButton.addEventListener('click', () => {
+  if (recorder) {
+    if (!finishRecording()) recordings.open('Es wurde kein Ton gespielt, deshalb ist nichts gespeichert.')
     return
   }
-  play({ type: 'allOff' })
-  demo = new Player(createDemo(), play)
-  demoButton.textContent = 'Demo beenden'
+  recorder = new Recorder(voices.pedalDown)
+  recordingSince = now()
   showWelcome(false)
+  updateButtons()
 })
+
+/** Beendet eine laufende Aufnahme und speichert sie. Liefert false, wenn es nichts zu speichern gab. */
+function finishRecording(): boolean {
+  const result = recorder?.finish(now())
+  recorder = null
+  updateButtons()
+  if (!result) return false
+  const created = Date.now()
+  recordings.add({ id: String(created), name: 'Aufnahme', created, ...result })
+  return true
+}
+
+// Auch beim Schließen der Seite geht eine laufende Aufnahme nicht verloren.
+addEventListener('pagehide', () => finishRecording())
 
 // Vollbild
 
@@ -190,10 +251,16 @@ function frame(): void {
   const time = now()
   const dt = Math.min(0.1, time - last)
   last = time
-  if (demo && !demo.advance(dt)) stopDemo()
+  if (player && !player.advance(dt)) stopPlayback()
+  synth.update(time)
   voices.update(time, dt)
+  if (recorder) {
+    const label = `Aufnahme beenden ${formatDuration(time - recordingSince)}`
+    if (recordLabel.textContent !== label) recordLabel.textContent = label
+  }
   stage.draw(visual, voices.all, time, dt)
   updateControls()
   requestAnimationFrame(frame)
 }
+synth.prepare()
 requestAnimationFrame(frame)
