@@ -539,12 +539,12 @@ a:focus-visible {
 }
 
 #more {
-  --height: min(39rem, 100dvh - 1rem);
+  --height: min(45rem, 100dvh - 1rem);
   width: min(17rem, 100vw - 1.5rem);
 }
 
 #picker.dropdown {
-  --height: min(26rem, 100dvh - 1rem);
+  --height: min(34rem, 100dvh - 1rem);
 }
 
 #more #picker {
@@ -611,6 +611,10 @@ a:focus-visible {
     grid-template-columns: 1.25fr 1fr;
     gap: 0 1.5rem;
     width: min(34rem, 100vw - 1.5rem);
+  }
+
+  #more #picker label {
+    min-height: 38px;
   }
 
   #more #picker {
