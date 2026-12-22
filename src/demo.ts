@@ -6,46 +6,93 @@ export interface TimedMessage {
   message: MidiMessage
 }
 
-/** J. S. Bach, Präludium C-Dur BWV 846. Je Takt fünf Töne, die als Muster gebrochen werden. */
-const BARS = `
-60 64 67 72 76|60 62 69 74 77|59 62 67 74 77|60 64 67 72 76|60 64 69 76 81|60 62 66 69 74|59 62 67 74 79
-59 60 64 67 72|57 60 64 67 72|50 57 62 66 72|55 59 62 67 71|55 58 64 67 73|53 57 62 69 74|53 56 62 65 71
-52 55 60 67 72|52 53 57 60 65|50 53 57 60 65|43 50 55 59 65|48 52 55 60 64|48 55 58 60 64|41 53 57 60 64
-42 48 57 60 64|44 53 59 60 62|43 53 55 59 62|43 52 55 60 64|43 50 55 60 65|43 50 55 59 65|43 51 57 60 66
-43 52 55 60 67|43 50 55 60 65|43 50 55 59 65|36 48 55 58 64`
-  .trim()
-  .split(/[|\n]/)
-  .map((bar) => bar.split(' ').map(Number))
+/**
+ * Beethoven, „Für Elise“ WoO 59, Takte 1 bis 22, der A-Teil mit Wiederholung.
+ * Jedes Zeichen ist ein Sechzehntel: Notenname (B4 ist das deutsche h'), „-“ hält den Ton,
+ * „.“ ist eine Pause. Notentext nach der gemeinfreien Ausgabe des Mutopia Project.
+ */
+const PICKUP = { right: 'E5 D#5', left: '. .' }
+const THEME = {
+  right: `E5 D#5 E5 B4 D5 C5 | A4 - . C4 E4 A4 | B4 - . E4 G#4 B4 | C5 - . E4 E5 D#5
+        | E5 D#5 E5 B4 D5 C5 | A4 - . C4 E4 A4 | B4 - . E4 C5 B4`,
+  left: ` .  .   .  .  .  .  | A2 E3 A3 . . . | E2 E3 G#3 . . . | A2 E3 A3 . . .
+        | .  .   .  .  .  .  | A2 E3 A3 . . . | E2 E3 G#3 . . .`,
+}
+const TO_REPEAT = { right: 'A4 - - - E5 D#5', left: 'A2 E3 A3 . . .' }
+const TO_MIDDLE = { right: 'A4 - . B4 C5 D5', left: 'A2 E3 A3 . . .' }
+const MIDDLE = {
+  right: `E5 - - G4 F5 E5 | D5 - - F4 E5 D5 | C5 - - E4 D5 C5
+        | B4 - . E4 E5 . | . E5 E6 . . D#5 | E5 . . D#5 E5 D#5`,
+  left: ` C3 G3 C4 . . .  | G2 G3 B3 . . .  | A2 E3 A3 . . .
+        | E2 E3 E4 . . E4 | E5 . . D#5 E5 . | . D#5 E5 . . .`,
+}
+const END = { right: 'A4 - - - - -', left: 'A2 E3 A3 - - -' }
 
-const PATTERN = [0, 1, 2, 3, 4, 2, 3, 4, 0, 1, 2, 3, 4, 2, 3, 4]
-const ENDING = [
-  [36, 48, 53, 57, 60, 65, 60, 57, 60, 57, 53, 57, 53, 50, 53, 50],
-  [36, 47, 67, 71, 74, 77, 74, 71, 74, 71, 67, 71, 62, 65, 64, 62],
-]
-const FINAL_CHORD = [36, 48, 64, 67, 72]
-const STEP = 0.2
+const FORM = [PICKUP, THEME, TO_REPEAT, THEME, TO_MIDDLE, MIDDLE, THEME, END]
+const BAR = 6
+const PICKUP_STEPS = 2
+/** Dauer eines Sechzehntels bei Viertel = 72 */
+const STEP = 60 / 72 / 4
+
+const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+
+function noteNumber(name: string): number {
+  const octave = Number(name.at(-1))
+  return 12 * (octave + 1) + SEMITONES[name[0]!]! + (name[1] === '#' ? 1 : 0)
+}
+
+function steps(hand: 'right' | 'left'): string[] {
+  return FORM.flatMap((part) => part[hand].split(/[\s|]+/).filter(Boolean))
+}
+
+/** Töne einer Hand mit Beginn und Länge in Sechzehnteln. */
+export function voiceOf(hand: 'right' | 'left'): { note: number; step: number; length: number }[] {
+  const all = steps(hand)
+  return all.flatMap((name, step) => {
+    if (name === '.' || name === '-') return []
+    let length = 1
+    while (all[step + length] === '-') length++
+    return [{ note: noteNumber(name), step, length }]
+  })
+}
 
 export function createDemo(): TimedMessage[] {
-  const events: TimedMessage[] = []
-  const play = (note: number, at: number, length: number, velocity: number) => {
-    events.push({ at, message: { type: 'noteOn', note, velocity } })
-    events.push({ at: at + length, message: { type: 'noteOff', note } })
+  const total = steps('right').length
+  const right = voiceOf('right')
+  const left = voiceOf('left')
+
+  // Zeitpunkt jedes Sechzehntels: in den Oktavsprüngen und am Schluss etwas gedehnt.
+  const middleEnd = total - 8 * BAR
+  const times = [0]
+  for (let i = 0; i < total; i++) {
+    const beforeReturn = middleEnd - i
+    const stretch = i >= total - BAR - 3 ? 1.35 : beforeReturn > 0 && beforeReturn <= 2 * BAR ? 1.12 : 1
+    times.push(times[i]! + STEP * stretch)
   }
-  const bars = [...BARS.map((bar) => PATTERN.map((i) => bar[i]!)), ...ENDING]
-  bars.forEach((bar, index) => {
-    const start = index * 16 * STEP
-    events.push({ at: start, message: { type: 'sustain', down: false } })
-    events.push({ at: start + 0.06, message: { type: 'sustain', down: true } })
-    // Weiter Spannungsbogen über das ganze Stück
-    const swell = 0.42 + 0.35 * Math.sin((index / bars.length) * Math.PI * 3) ** 2
-    bar.forEach((note, i) => {
-      const accent = i % 8 === 0 ? 0.18 : i % 8 === 4 ? 0.08 : 0
-      play(note, start + i * STEP, i % 8 < 2 ? STEP * (7 - (i % 8)) : STEP * 0.9, swell + accent)
-    })
-  })
-  const end = bars.length * 16 * STEP
-  events.push({ at: end, message: { type: 'sustain', down: false } })
-  for (const note of FINAL_CHORD) play(note, end, 4, 0.7)
+
+  const events: TimedMessage[] = []
+  const add = (voice: typeof right, loudness: number) => {
+    for (const { note, step, length } of voice) {
+      // Die Melodie wird zur Höhe hin lauter, der Taktanfang leicht betont.
+      const accent = (step - PICKUP_STEPS) % BAR === 0 ? 0.1 : 0
+      const velocity = loudness + accent + (note - 60) * 0.007
+      const start = times[step]!
+      const end = times[step + length]!
+      events.push({ at: start, message: { type: 'noteOn', note, velocity } })
+      events.push({ at: end - 0.015, message: { type: 'noteOff', note } })
+    }
+  }
+  add(right, 0.5)
+  add(left, 0.45)
+
+  // Pedal wie in den Noten: in jedem Takt mit gebrochenem Bassakkord, kurz vor dem nächsten hoch.
+  for (const { note, step } of left) {
+    if (note >= 52 || (step - PICKUP_STEPS) % BAR !== 0) continue
+    const last = step + BAR >= total
+    events.push({ at: times[step]!, message: { type: 'sustain', down: true } })
+    events.push({ at: last ? times[total]! + 1.5 : times[step + BAR - 1]!, message: { type: 'sustain', down: false } })
+  }
+
   // Bei gleicher Zeit zuerst loslassen, dann anschlagen.
   const order = (m: MidiMessage) => (m.type === 'noteOn' ? 1 : 0)
   return events.sort((a, b) => a.at - b.at || order(a.message) - order(b.message))

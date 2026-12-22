@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { chordName } from '../src/chord'
-import { createDemo, Player } from '../src/demo'
+import { createDemo, Player, voiceOf } from '../src/demo'
 import { createLayout, keyAt, keyFor } from '../src/keyboard-layout'
 import { Voices } from '../src/voices'
 
@@ -42,4 +42,15 @@ test('Demo läuft durch und lässt keinen Ton hängen', () => {
   }
   expect(running).toBe(false)
   expect(voices.all.filter((v) => v.ended === null)).toEqual([])
+})
+
+test('Demo ist „Für Elise“, beide Hände greifen richtig ineinander', () => {
+  const right = voiceOf('right')
+  const left = voiceOf('left')
+  expect(right.slice(0, 9).map((n) => n.note)).toEqual([76, 75, 76, 75, 76, 71, 74, 72, 69])
+  // Zwei Sechzehntel Auftakt, dann 30 Takte. Am Schluss klingen A4 und A2 gemeinsam.
+  expect(right.at(-1)).toEqual({ note: 69, step: 2 + 29 * 6, length: 6 })
+  expect(left.at(-3)).toEqual({ note: 45, step: 2 + 29 * 6, length: 1 })
+  // Jeder Bassakkord steht am Taktanfang.
+  for (const { step } of left.filter((n) => n.note < 48)) expect((step - 2) % 6).toBe(0)
 })
