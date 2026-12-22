@@ -4,6 +4,7 @@ import { PALETTES } from './color'
 import { createDemo } from './demo'
 import { setIcon, setLabel } from './icon'
 import { parseMidi, type MidiMessage } from './midi-message'
+import { Piano, type PianoStatus } from './piano'
 import { listenToComputerKeyboard, listenToPointer } from './play-input'
 import { Player, type TimedMessage } from './player'
 import { Recorder } from './recording'
@@ -15,7 +16,6 @@ import { VISUALS } from './visuals'
 import type { Visual } from './visuals/visual'
 import { Voices } from './voices'
 import { keepAwake } from './wake-lock'
-import { MIDI_HELP, WebMidi, type MidiStatus } from './web-midi'
 
 const VISUAL_KEY = 'tastenfunken.visual'
 const HIDE_CONTROLS_AFTER = 3500
@@ -30,6 +30,7 @@ const colorsButton = $<HTMLButtonElement>('colors')
 const welcome = $('welcome')
 const welcomeText = $('welcome-text')
 const connectButton = $<HTMLButtonElement>('connect')
+const bluetoothButton = $<HTMLButtonElement>('connect-bluetooth')
 const connectAgainButton = $<HTMLButtonElement>('connect-again')
 const status = $('status')
 const demoButton = $<HTMLButtonElement>('demo')
@@ -68,7 +69,7 @@ function playLive(message: MidiMessage, time: number, audible: boolean): void {
 /** Ist der Willkommenstext weg, wandert der Weg zur Verbindung in die Bedienleiste. */
 function showWelcome(visible: boolean): void {
   welcome.hidden = !visible
-  const connected = midi.status.state === 'connected'
+  const connected = piano.status.connected
   status.hidden = !connected
   connectAgainButton.hidden = visible || connected
 }
@@ -140,33 +141,34 @@ selectPalette(recall(PALETTE_KEY))
 
 // Verbindung zum Klavier
 
-function showStatus(state: MidiStatus): void {
-  const connected = state.state === 'connected'
-  status.textContent = connected ? state.names.join(', ') : ''
+function showStatus({ connected, names, help, offerUsb, offerBluetooth }: PianoStatus): void {
+  status.textContent = names.join(', ')
   keepAwake(connected)
-  connectButton.hidden = state.state !== 'idle'
+  connectButton.hidden = !offerUsb
+  bluetoothButton.hidden = !offerBluetooth
   if (connected) {
     showWelcome(false)
   } else {
     // Beim Ausstecken kommt kein Note-Off mehr, die Töne blieben sonst hängen.
     if (!player) playLive({ type: 'allOff' }, now(), false)
-    welcomeText.textContent = MIDI_HELP[state.state]
+    welcomeText.textContent = help
     showWelcome(player === null && recorder === null)
   }
 }
 
-const midi = new WebMidi((data, time) => {
+const piano = new Piano((data, time) => {
   const message = parseMidi(data)
   // Das Klavier klingt selbst, die App bleibt dabei stumm.
   if (message) playLive(message, time, false)
 }, showStatus)
-showStatus(midi.status)
-void midi.reconnect()
-connectButton.addEventListener('click', () => void midi.connect())
+showStatus(piano.status)
+void piano.reconnect()
+connectButton.addEventListener('click', () => void piano.connectUsb())
+bluetoothButton.addEventListener('click', () => void piano.connectBluetooth())
 connectAgainButton.addEventListener('click', () => {
   stopPlayback()
   showWelcome(true)
-  void midi.connect()
+  void piano.connectUsb()
 })
 
 const playOnScreen = (message: MidiMessage) => playLive(message, now(), true)
@@ -205,7 +207,7 @@ demoButton.addEventListener('click', () => {
 })
 stopButton.addEventListener('click', () => {
   stopPlayback()
-  showWelcome(midi.status.state !== 'connected')
+  showWelcome(!piano.status.connected)
 })
 
 // Aufnahme

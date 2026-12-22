@@ -4,12 +4,12 @@ import './game.css'
 import { PALETTES } from '../color'
 import { createIcon, setIcon, setLabel } from '../icon'
 import { parseMidi, type MidiMessage } from '../midi-message'
+import { Piano, type PianoStatus } from '../piano'
 import { listenToComputerKeyboard, listenToPointer, type KeySurface } from '../play-input'
 import { PALETTE_KEY, recall, remember } from '../storage'
 import { Synth } from '../synth'
 import { Voices } from '../voices'
 import { keepAwake } from '../wake-lock'
-import { MIDI_HELP, WebMidi, type MidiStatus } from '../web-midi'
 import { HIGHEST, LOWEST } from './levels'
 import { loadRecords, saveRecord } from './records'
 
@@ -53,7 +53,7 @@ export class Shell<L extends MenuLevel> {
   readonly backing = new Voices()
   private backingEnds: { note: number; at: number }[] = []
   private readonly synth = new Synth()
-  private readonly midi: WebMidi
+  private readonly piano: Piano
   private readonly options: Options<L>
   private current: L | null = null
 
@@ -63,7 +63,7 @@ export class Shell<L extends MenuLevel> {
     listenToComputerKeyboard(playOnScreen)
     listenToPointer(options.canvas, options.surface, playOnScreen)
 
-    this.midi = new WebMidi(
+    this.piano = new Piano(
       (data, time) => {
         const message = parseMidi(data)
         // Das Klavier klingt selbst, die App spielt nur ihre eigenen Töne dazu.
@@ -71,9 +71,10 @@ export class Shell<L extends MenuLevel> {
       },
       (status) => this.showStatus(status),
     )
-    this.showStatus(this.midi.status)
-    void this.midi.reconnect()
-    $('connect-game').addEventListener('click', () => void this.midi.connect())
+    this.showStatus(this.piano.status)
+    void this.piano.reconnect()
+    $('connect-game').addEventListener('click', () => void this.piano.connectUsb())
+    $('connect-bluetooth').addEventListener('click', () => void this.piano.connectBluetooth())
 
     $('quit').addEventListener('click', () => this.quit())
     addEventListener('keydown', (event) => {
@@ -163,19 +164,19 @@ export class Shell<L extends MenuLevel> {
     this.options.onInput(message)
   }
 
-  private showStatus(status: MidiStatus): void {
-    const connected = status.state === 'connected'
-    $('status').textContent = connected ? status.names.join(', ') : ''
+  private showStatus({ connected, names, help, offerUsb, offerBluetooth }: PianoStatus): void {
+    $('status').textContent = names.join(', ')
     $('connection').hidden = connected
-    $('connect-game').hidden = status.state !== 'idle'
-    $('midi-help').textContent = connected ? '' : MIDI_HELP[status.state]
+    $('connect-game').hidden = !offerUsb
+    $('connect-bluetooth').hidden = !offerBluetooth
+    $('midi-help').textContent = help
     // Beim Ausstecken kommt kein Note-Off mehr, die Töne blieben sonst hängen.
     if (!connected) this.play({ type: 'allOff' }, now(), false)
     keepAwake(connected || this.current !== null)
   }
 
   private updateWakeLock(): void {
-    keepAwake(this.midi.status.state === 'connected' || this.current !== null)
+    keepAwake(this.piano.status.connected || this.current !== null)
   }
 
   private showMenu(): void {

@@ -24,6 +24,11 @@ Quelle „GitHub Actions“ gewählt sein.
 USB-Kabel anstecken, Klavier einschalten, auf „Klavier verbinden“ klicken und
 den Zugriff erlauben. Beim nächsten Mal verbindet sich die App von selbst.
 
+Wahlweise geht es mit „Über Bluetooth verbinden“ ohne Kabel, zum Beispiel mit Chrome
+auf Android. Das Klavier muss nach jedem Laden der Seite neu ausgewählt werden. Es darf
+nicht in den Bluetooth-Einstellungen gekoppelt sein, das blockiert die Verbindung. Ist
+Bluetooth am adsilent 2 ausgeschaltet, TON und PLAY beim Einschalten gedrückt halten.
+
 - **Computer:** Chrome, Edge oder Firefox
 - **Android:** Chrome, Handy mit USB-Host-Funktion (OTG)
 - **iPhone/iPad:** nicht möglich, Safari unterstützt kein Web MIDI

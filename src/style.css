@@ -172,19 +172,27 @@ button:focus-visible {
   text-wrap: pretty;
 }
 
-#connect {
-  margin-top: 1.5rem;
+#connect,
+#connect-bluetooth {
+  margin: 1.5rem 0.75rem 0 0;
   min-height: 48px;
   padding: 0 1.5rem;
   font-size: 1.0625rem;
   font-weight: 600;
   color: var(--night);
   background: var(--brass);
-  border: 0;
+  border: 2px solid var(--brass);
   border-radius: 4px;
 }
 
-#connect:hover {
+#connect-bluetooth {
+  color: var(--ivory);
+  background: none;
+}
+
+#connect:hover,
+#connect-bluetooth:hover {
+  color: var(--night);
   background: var(--ivory);
 }
 
@@ -223,12 +231,14 @@ button:focus-visible {
 
   #welcome-text,
   #connect,
+  #connect-bluetooth,
   .hint {
     margin-top: 0.625rem;
     font-size: 1rem;
   }
 
-  #connect {
+  #connect,
+  #connect-bluetooth {
     min-height: 44px;
   }
 }

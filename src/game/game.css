@@ -219,19 +219,27 @@ body {
   line-height: 1.4;
 }
 
-#connect-game {
+#connect-game,
+#menu #connect-bluetooth {
   min-height: 44px;
-  margin-top: 0.5rem;
+  margin: 0.5rem 0.5rem 0 0;
   padding: 0 1.25rem;
+  font-size: 1rem;
   font-weight: 600;
   background: none;
   border: 2px solid var(--brass);
   border-radius: 4px;
 }
 
-#connect-game:hover {
+#menu #connect-bluetooth {
+  border-color: #6b5c7a;
+}
+
+#connect-game:hover,
+#menu #connect-bluetooth:hover {
   color: var(--night);
   background: var(--brass);
+  border-color: var(--brass);
 }
 
 #menu .hint {
