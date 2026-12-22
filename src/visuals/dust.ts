@@ -72,15 +72,15 @@ export class Dust {
     }
   }
 
-  /** Bewegt und zeichnet alles. Erwartet additive Mischung. */
-  draw(ctx: CanvasRenderingContext2D, palette: Palette, time: number, dt: number, unit: number): void {
+  /** Bewegt und zeichnet alles. Erwartet additive Mischung. wind: seitliche Drift in Pixeln je Sekunde */
+  draw(ctx: CanvasRenderingContext2D, palette: Palette, time: number, dt: number, unit: number, wind = 0): void {
     const settle = 1 - Math.exp(-dt * 3.2)
     for (const m of this.motes) {
       m.age += dt
       const left = 1 - m.age / m.life
       if (left <= 0) continue
       this.steer(m, m.x, m.y, time, settle, unit, 1)
-      m.x += m.vx * dt
+      m.x += (m.vx + wind) * dt
       m.y += m.vy * dt
       const flicker = 0.65 + 0.35 * Math.sin(time * 6 + m.twinkle)
       const radius = m.size * 2.6 * (0.6 + 0.4 * left)
@@ -95,7 +95,7 @@ export class Dust {
       if (left <= 0) continue
       const head = w.points[w.points.length - 1]!
       this.steer(w, head.x, head.y, time, settle * 0.5, unit, 1.6)
-      w.points.push({ x: head.x + w.vx * dt, y: head.y + w.vy * dt })
+      w.points.push({ x: head.x + (w.vx + wind) * dt, y: head.y + w.vy * dt })
       if (w.points.length > WISP_POINTS) w.points.shift()
       ctx.strokeStyle = palette.color(w.note)
       for (let i = 1; i < w.points.length; i++) {

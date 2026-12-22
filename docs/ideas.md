@@ -1,6 +1,6 @@
 # Ideen
 
-Gesammelt im Dezember 2026. Noch nichts davon ist umgesetzt.
+Gesammelt im Dezember 2026. Umgesetzt ist bisher die erste Version des Jump & Run.
 
 ## Das adsilent 2 einbinden
 
@@ -59,7 +59,10 @@ Die Noten fallen von oben, die App wartet auf die richtige Taste. Die andere Han
 
 Testseite, Klangwelten, Echo-Spiel, später das Loop-Orchester.
 
-## Jump & Run: „Tastenhüpfer“ (Arbeitstitel)
+## Jump & Run: „Tastenhüpfer“
+
+Die erste Version ist fertig (siehe README). Offen sind Stampfer, Superhüpfer, die
+Spielarten „Noten“ und „Eigene Lieder“ sowie weitere Welten.
 
 Eine Figur läuft von selbst, jede Taste lässt sie springen: je höher der Ton, desto
 höher der Sprung. Unterwegs sammelt sie Münzen.

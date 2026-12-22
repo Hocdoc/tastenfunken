@@ -1,0 +1,164 @@
+:root {
+  /* Höhe der gezeichneten Klaviatur, siehe GameView.measure */
+  --keyboard: calc(max(84px, min(11.5vw, 24dvh)) + 4px);
+}
+
+body {
+  padding-bottom: var(--keyboard);
+}
+
+#score {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#series {
+  color: var(--brass);
+}
+
+/* Die Figur läuft links, das Menü steht rechts daneben. */
+#menu {
+  position: relative;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 36rem);
+  max-height: 100%;
+  padding: 0.5rem max(1.25rem, env(safe-area-inset-right)) 1.5rem max(1.25rem, env(safe-area-inset-left));
+  overflow-y: auto;
+  /* Hält Text und Saite auseinander, wo das Menü über die Bahn reicht. */
+  background: rgb(5 4 9 / 0.82);
+}
+
+@media (min-width: 900px) {
+  #menu {
+    margin-right: 5vw;
+  }
+}
+
+/* Auf kleinen Bildschirmen gehört der Platz während des Laufs dem Spiel. */
+@media (max-width: 900px) {
+  .running .page-link {
+    display: none;
+  }
+}
+
+#menu h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+#menu h2 + p {
+  margin-top: 0.75rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.primary {
+  margin-top: 1rem;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  font-weight: 600;
+  color: var(--night);
+  background: var(--brass);
+  border: 0;
+  border-radius: 4px;
+}
+
+.primary:hover {
+  background: var(--ivory);
+}
+
+.stars {
+  display: inline-flex;
+  color: rgb(189 182 174 / 0.35);
+}
+
+.stars .won {
+  color: var(--brass);
+}
+
+#result-stars .icon {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+#levels {
+  margin-top: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+#levels button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  padding: 0.625rem 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgb(189 182 174 / 0.3);
+}
+
+#levels button:hover strong {
+  color: var(--brass);
+}
+
+#levels strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+#levels .level-hint {
+  grid-row: 2;
+  color: var(--steel);
+}
+
+#levels .stars {
+  grid-area: 1 / 2 / 3;
+}
+
+#help-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  margin-top: 0.25rem;
+  cursor: pointer;
+}
+
+#help {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--brass);
+}
+
+#connection {
+  margin-top: 0.75rem;
+  line-height: 1.4;
+}
+
+#connect-game {
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0 1.25rem;
+  font-weight: 600;
+  background: none;
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+}
+
+#connect-game:hover {
+  color: var(--night);
+  background: var(--brass);
+}
+
+#menu .hint {
+  margin-top: 0.75rem;
+}

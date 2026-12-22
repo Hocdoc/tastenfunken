@@ -1,11 +1,15 @@
 import type { MidiMessage } from './midi-message'
-import type { Stage } from './stage'
 
 /** Physische Tasten (unabhängig von QWERTZ/QWERTY), eine Oktave ab C4 und etwas mehr. */
 const CODES = [
   'KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY',
   'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon',
 ]
+
+/** Etwas mit gezeichneten Tasten, das weiß, welche an einer Stelle liegt. */
+export interface KeySurface {
+  keyAt(clientX: number, clientY: number): { note: number } | null
+}
 
 type Send = (message: MidiMessage) => void
 
@@ -33,11 +37,11 @@ export function listenToComputerKeyboard(send: Send): void {
 }
 
 /** Spielen ohne Klavier: mit Maus oder Finger auf der gezeichneten Klaviatur. */
-export function listenToPointer(canvas: HTMLCanvasElement, stage: Stage, send: Send): void {
+export function listenToPointer(canvas: HTMLCanvasElement, surface: KeySurface, send: Send): void {
   const down = new Map<number, number | null>()
   const move = (event: PointerEvent) => {
     const before = down.get(event.pointerId)
-    const note = stage.keyAt(event.clientX, event.clientY)?.note ?? null
+    const note = surface.keyAt(event.clientX, event.clientY)?.note ?? null
     if (note === before) return
     if (before != null) send({ type: 'noteOff', note: before })
     if (note !== null) send({ type: 'noteOn', note, velocity: 0.65 })

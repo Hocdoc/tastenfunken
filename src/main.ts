@@ -9,15 +9,15 @@ import { Player, type TimedMessage } from './player'
 import { Recorder } from './recording'
 import { formatDuration, RecordingsDialog } from './recordings-dialog'
 import { Stage } from './stage'
+import { PALETTE_KEY, recall, remember } from './storage'
 import { Synth } from './synth'
 import { VISUALS } from './visuals'
 import type { Visual } from './visuals/visual'
 import { Voices } from './voices'
 import { keepAwake } from './wake-lock'
-import { WebMidi, type MidiStatus } from './web-midi'
+import { MIDI_HELP, WebMidi, type MidiStatus } from './web-midi'
 
 const VISUAL_KEY = 'tastenfunken.visual'
-const PALETTE_KEY = 'tastenfunken.palette'
 const HIDE_CONTROLS_AFTER = 3500
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -90,22 +90,6 @@ function addOption(container: HTMLElement, group: string, id: string, ...content
   container.append(label)
 }
 
-function remember(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // Ohne Speicher gilt die Auswahl nur bis zum Neuladen.
-  }
-}
-
-function recall(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
 for (const { id, name } of VISUALS) addOption(picker, 'visual', id, name)
 picker.addEventListener('change', (event) => {
   const { value } = event.target as HTMLInputElement
@@ -150,13 +134,6 @@ selectPalette(recall(PALETTE_KEY))
 
 // Verbindung zum Klavier
 
-const WELCOME_TEXT: Record<Exclude<MidiStatus['state'], 'connected'>, string> = {
-  idle: 'Schließ dein Klavier per USB an, schalte es ein und spiel los.',
-  searching: 'Noch kein Klavier gefunden. Schalte es ein und steck das USB-Kabel an, dann verbindet es sich von selbst.',
-  denied: 'Der Browser darf nicht auf MIDI-Geräte zugreifen. Erlaube den Zugriff in den Website-Einstellungen neben der Adresse und lade die Seite neu.',
-  unsupported: 'Dieser Browser kann keine Klaviere verbinden. Öffne die Seite mit Chrome oder Edge am Computer oder mit Chrome auf Android.',
-}
-
 function showStatus(state: MidiStatus): void {
   const connected = state.state === 'connected'
   status.textContent = connected ? state.names.join(', ') : ''
@@ -167,7 +144,7 @@ function showStatus(state: MidiStatus): void {
   } else {
     // Beim Ausstecken kommt kein Note-Off mehr, die Töne blieben sonst hängen.
     if (!player) playLive({ type: 'allOff' }, now(), false)
-    welcomeText.textContent = WELCOME_TEXT[state.state]
+    welcomeText.textContent = MIDI_HELP[state.state]
     showWelcome(player === null && recorder === null)
   }
 }
@@ -269,7 +246,10 @@ document.addEventListener('fullscreenchange', () => {
   setLabel(fullscreenButton, full ? 'Vollbild beenden' : 'Vollbild')
 })
 
-$('show-imprint').addEventListener('click', () => $<HTMLDialogElement>('imprint').showModal())
+const imprint = $<HTMLDialogElement>('imprint')
+$('show-imprint').addEventListener('click', () => imprint.showModal())
+// Die Spielseite verlinkt hierher.
+if (location.hash === '#impressum') imprint.showModal()
 
 // Bedienleiste ausblenden, solange gespielt und nichts bedient wird
 

@@ -17,6 +17,7 @@
       <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-.9 11a1 1 0 0 1-1 1H7.9a1 1 0 0 1-1-1zm3.5 2 .4 8h1.5l-.3-8zm3.4 0-.3 8h1.5l.4-8z" fill-rule="evenodd" /></symbol>
       <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
       <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></symbol>
+      <symbol id="icon-game" viewBox="0 0 24 24"><path d="M2 19h20v2H2zM5 15a2 2 0 1 1 0 .1M9.5 11a2 2 0 1 1 0 .1M16.5 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" /></symbol>
     </svg>
 
     <canvas id="stage" role="img" aria-label="Visualisierung der gespielten Töne über einer Klaviatur"></canvas>
@@ -35,6 +36,7 @@
         <button id="demo" class="icon-button" type="button" title="Demo abspielen"><svg class="icon" aria-hidden="true"><use href="#icon-play" /></svg>Demo</button>
         <button id="colors" class="icon-button" type="button" popovertarget="palettes" aria-label="Farben" title="Farben"><span class="swatch" aria-hidden="true"></span></button>
         <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
+        <a class="page-link" href="./huepfer.html" title="Zum Spiel Tastenhüpfer"><svg class="icon" aria-hidden="true"><use href="#icon-game" /></svg>Spiel</a>
         <button id="show-imprint" type="button">Impressum</button>
       </div>
     </header>
@@ -48,6 +50,7 @@
       <p id="welcome-text" aria-live="polite"></p>
       <button id="connect" type="button">Klavier verbinden</button>
       <p class="hint">Kein Klavier zur Hand? Spiel <span class="has-keyboard">mit den Buchstaben A bis L oder</span> auf den gezeichneten Tasten unten.</p>
+      <p class="hint game-hint">Lust auf ein Spiel? <a href="./huepfer.html">Tastenhüpfer starten</a></p>
     </main>
 
     <dialog id="recordings" aria-labelledby="recordings-title" closedby="any">

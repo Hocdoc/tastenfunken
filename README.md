@@ -43,6 +43,18 @@ Der rote Punkt startet und beendet die Aufnahme. Sie hält Anschläge und Pedal
 fest, keinen Ton. Gespeichert wird im `localStorage` des Browsers. Wer die
 Websitedaten löscht, löscht auch die Aufnahmen.
 
+## Tastenhüpfer
+
+Jump and Run auf einer eigenen Seite (`huepfer.html`), in der Bedienleiste unter
+„Spiel“. Je höher der Ton, desto höher der Sprung. Halten lässt die Figur schweben,
+ein neuer Ton springt auch in der Luft weiter.
+
+- **Freier Lauf:** Es zählt nur tief, mittel oder hoch. Läuft es gut, wird er schneller.
+- **Lieder:** Die Münzen ergeben die Melodie, gespielt werden darf in jeder Oktave.
+
+Sterne und Rekorde liegen im `localStorage`, die Farben kommen aus der Visualisierung.
+Neue Lieder stehen in `src/game/levels.ts`, die Spielregeln in `src/game/run.ts`.
+
 ## Neue Visualisierung
 
 In `src/visuals/` eine Klasse anlegen, die `Visual` aus `visual.ts` umsetzt, und
