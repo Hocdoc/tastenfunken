@@ -36,21 +36,26 @@
         <button id="demo" class="icon-button" type="button" title="Demo abspielen"><svg class="icon" aria-hidden="true"><use href="#icon-play" /></svg>Demo</button>
         <button id="colors" class="icon-button" type="button" popovertarget="palettes" aria-label="Farben" title="Farben"><span class="swatch" aria-hidden="true"></span></button>
         <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
-        <a class="page-link" href="./huepfer.html" title="Zum Spiel Tastenhüpfer"><svg class="icon" aria-hidden="true"><use href="#icon-game" /></svg>Spiel</a>
+        <button id="games-button" class="icon-button" type="button" popovertarget="games"><svg class="icon" aria-hidden="true"><use href="#icon-game" /></svg>Spiele</button>
         <button id="show-imprint" type="button">Impressum</button>
       </div>
     </header>
 
-    <fieldset id="palettes" popover>
+    <fieldset id="palettes" class="dropdown" popover>
       <legend>Farben</legend>
     </fieldset>
+
+    <nav id="games" class="dropdown" popover aria-label="Spiele">
+      <a href="./huepfer.html"><strong>Tastenhüpfer</strong> Springen und Münzen sammeln</a>
+      <a href="./klangwunder.html"><strong>Klangwunder</strong> Mit Akkorden einen Garten wecken</a>
+    </nav>
 
     <main id="welcome">
       <h2>Mach dein Spiel sichtbar</h2>
       <p id="welcome-text" aria-live="polite"></p>
       <button id="connect" type="button">Klavier verbinden</button>
       <p class="hint">Kein Klavier zur Hand? Spiel <span class="has-keyboard">mit den Buchstaben A bis L oder</span> auf den gezeichneten Tasten unten.</p>
-      <p class="hint game-hint">Lust auf ein Spiel? <a href="./huepfer.html">Tastenhüpfer starten</a></p>
+      <p class="hint game-hint">Lust auf ein Spiel? <a href="./huepfer.html">Tastenhüpfer</a> oder <a href="./klangwunder.html">Klangwunder</a></p>
     </main>
 
     <dialog id="recordings" aria-labelledby="recordings-title" closedby="any">

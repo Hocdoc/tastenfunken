@@ -1,16 +1,16 @@
 import { ACCENT, drawLight, radial, type Palette } from '../color'
-import { createLayout, keyAt, keyFor, type Key, type KeyboardLayout } from '../keyboard-layout'
+import type { Key } from '../keyboard-layout'
 import type { KeySurface } from '../play-input'
 import { Dust } from '../visuals/dust'
 import { RISE } from './jump'
-import { HIGHEST, LOWEST } from './levels'
+import { fitCanvas, FONT, GameKeyboard } from './keyboard'
+import { HIGHEST } from './levels'
 import { SHARP_NAMES } from './notation'
 import { fold, heightOf, zoneOf, type Coin, type Run } from './run'
 import { drawRunner } from './runner'
+import { drawAurora, drawStars, Pace, random } from './sky'
 import { Staff } from './staff'
 
-const FELT = 4
-const FONT = "'Bricolage Grotesque Variable', system-ui, sans-serif"
 const ZONE_NAMES = ['tief', 'mittel', 'hoch']
 /** Je ein Ton aus der Mitte der drei Bereiche, für Farbe und Lage */
 const ZONE_NOTES = [62, 68, 74]
@@ -53,8 +53,7 @@ interface Geometry {
   runnerX: number
   /** Pixel je Sekunde im Lied */
   speed: number
-  keyboardX: number
-  layout: KeyboardLayout
+  keyboard: GameKeyboard
 }
 
 /** Zeichnet Welt, Münzen, Figur und die Klaviatur des Spiels. */
@@ -70,9 +69,7 @@ export class GameView implements KeySurface {
   private lastY = 0
   private trail: { x: number; y: number; note: number }[] = []
   private popup: Popup | null = null
-  /** 1 zeichnet alles, darunter fallen auf langsamen Geräten Polarlicht, hintere Pfeifen und Leuchtspur weg. */
-  private detail = 1
-  private frameTime = 1 / 60
+  private readonly pace = new Pace()
   private showStaff = true
   private readonly staff = new Staff()
   private readonly shine = radial(48, [
@@ -94,8 +91,7 @@ export class GameView implements KeySurface {
   }
 
   keyAt(clientX: number, clientY: number): Key | null {
-    const { layout, keyboardX, floor } = this.geometry
-    return keyAt(layout, clientX - keyboardX, clientY - floor - FELT)
+    return this.geometry.keyboard.keyAt(clientX, clientY)
   }
 
   /** Notenzeile über der Bahn zeigen? */
@@ -128,8 +124,8 @@ export class GameView implements KeySurface {
     const calm = this.reducedMotion.matches
     // Im Menü gibt es keine Münzen, die näher kommen.
     const playing = run.level.bass.length > 0
-    this.adapt(dt)
-    const rich = this.detail > 0.5
+    // Auf langsamen Geräten fallen Polarlicht, hintere Pfeifen und Leuchtspur weg.
+    const rich = this.pace.measure(dt)
     this.squash *= Math.exp(-dt * 12)
     this.wobble *= Math.exp(-dt * 3.5)
     this.shock *= Math.exp(-dt * 2.5)
@@ -166,23 +162,10 @@ export class GameView implements KeySurface {
     if (playing && run.time < 0) this.drawCountdown(-run.time, width, floor, calm)
   }
 
-  private adapt(dt: number): void {
-    this.frameTime += (dt - this.frameTime) * 0.05
-    const change = this.frameTime > 1 / 42 ? -0.01 : this.frameTime < 1 / 55 ? 0.001 : 0
-    this.detail = Math.min(1, Math.max(0, this.detail + change))
-  }
-
   private measure(): Geometry {
-    const { clientWidth: width, clientHeight: height } = this.canvas
-    const ratio = Math.min(2, devicePixelRatio)
-    this.canvas.width = Math.round(width * ratio)
-    this.canvas.height = Math.round(height * ratio)
-    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-
-    // Dieselben Werte stehen als --keyboard in game.css.
-    const keyboardHeight = Math.max(84, Math.min(width * 0.115, height * 0.24))
-    const keyboardWidth = Math.min(width, 860)
-    const floor = height - keyboardHeight - FELT
+    const { width, height } = fitCanvas(this.canvas, this.ctx)
+    const keyboard = new GameKeyboard(width, height)
+    const { floor } = keyboard
     const staffGap = Math.max(5, Math.min(10, height * 0.0135))
     const header = this.header.offsetHeight
     const staffY = header + staffGap * 2.4
@@ -200,8 +183,7 @@ export class GameView implements KeySurface {
       radius: Math.max(11, Math.min(24, step * 1.25)),
       runnerX: Math.max(64, width * 0.2),
       speed: Math.max(150, Math.min(290, width * 0.21)),
-      keyboardX: (width - keyboardWidth) / 2,
-      layout: createLayout(keyboardWidth, keyboardHeight, LOWEST, HIGHEST),
+      keyboard,
     }
   }
 
@@ -218,22 +200,9 @@ export class GameView implements KeySurface {
     ctx.fillStyle = '#050409'
     ctx.fillRect(0, 0, width, height)
 
-    for (let i = 0; i < 90; i++) {
-      const x = (((random(i) * 1.1 * width - travelled * 0.02) % (width + 8)) + width + 8) % (width + 8)
-      const twinkle = calm ? 0.6 : 0.6 + 0.4 * Math.sin(time * (1 + random(i + 300) * 2) + i)
-      const size = 0.7 + random(i + 200) * 1.3
-      ctx.fillStyle = palette.color(40 + ((i * 11) % 56), (0.25 + run.glow * 0.65) * twinkle)
-      ctx.fillRect(x - size, random(i + 100) * ground * 0.75, size * 2, size * 2)
-    }
-
-    ctx.globalCompositeOperation = 'lighter'
-    for (let i = 0; rich && i < 6; i++) {
-      const drift = calm ? 0 : Math.sin(time * 0.17 + i * 1.9) * width * 0.07
-      const x = ((i + 0.5) / 6) * width + drift
-      const y = ground * (0.42 + 0.14 * Math.sin(i * 2.3 + (calm ? 0 : time * 0.21)))
-      drawLight(ctx, palette.glow(42 + i * 10), x, y, width * 0.24, 0.1 + run.glow * 0.42, ground * 0.62)
-    }
-    ctx.globalCompositeOperation = 'source-over'
+    const sky = { width, ground, glow: run.glow, time, calm }
+    drawStars(ctx, palette, sky, travelled * 0.02)
+    if (rich) drawAurora(ctx, palette, sky)
 
     for (const [depth, parallax] of [
       [0.5, 0.08],
@@ -474,61 +443,17 @@ export class GameView implements KeySurface {
   }
 
   private drawKeyboard(run: Run, pressed: ReadonlySet<number>, help: boolean, time: number): void {
-    const { ctx, palette } = this
-    const { floor, layout, keyboardX, width, height } = this.geometry
     const { exact } = run.level
-    ctx.fillStyle = '#030206'
-    ctx.fillRect(0, floor, width, height - floor)
-
     const next = run.next
     // Die Hilfe wird heller, je näher die Münze kommt.
-    const near = next ? Math.max(0, 1 - (next.time - run.time) / 2) : 0
-    const hinted = (key: Key) => help && near > 0 && (exact ? key.note === next!.note : zoneOf(key.note) === zoneOf(next!.note))
-
-    const y = floor + FELT
-    ctx.save()
-    ctx.translate(keyboardX, 0)
-    for (const black of [false, true]) {
-      for (const key of layout.keys) {
-        if (key.black !== black) continue
-        const keyHeight = black ? layout.blackHeight : layout.height
-        const color = exact ? key.note : ZONE_NOTES[zoneOf(key.note)]!
-        const shape = () => {
-          ctx.beginPath()
-          ctx.roundRect(key.x + (black ? 0 : 1), y, key.width - (black ? 0 : 2), keyHeight, [0, 0, black ? 3 : 5, black ? 3 : 5])
-          ctx.fill()
-        }
-        ctx.fillStyle = black ? '#121015' : '#b4ada8'
-        shape()
-        if (hinted(key)) {
-          const pulse = 0.75 + 0.25 * Math.sin(time * 7)
-          ctx.fillStyle = palette.color(color, near * (exact ? 0.95 : 0.6) * pulse)
-          shape()
-        }
-        if (pressed.has(key.note)) {
-          const light = ctx.createLinearGradient(0, y, 0, y + keyHeight)
-          light.addColorStop(0, '#fffbe9')
-          light.addColorStop(1, palette.color(color))
-          ctx.fillStyle = light
-          shape()
-        }
-        if (!black && key.width > 20) {
-          ctx.fillStyle = '#2a2328'
-          ctx.font = `600 ${Math.min(17, key.width * 0.34)}px ${FONT}`
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'alphabetic'
-          ctx.fillText(SHARP_NAMES[key.note % 12]!, key.center, y + keyHeight - 9)
-        }
-      }
+    const near = help && next ? Math.max(0, 1 - (next.time - run.time) / 2) : 0
+    const hint = (note: number) => {
+      if (near === 0) return 0
+      if (exact) return note === next!.note ? near * 0.95 : 0
+      return zoneOf(note) === zoneOf(next!.note) ? near * 0.6 : 0
     }
-    for (const note of pressed) {
-      ctx.globalCompositeOperation = 'lighter'
-      drawLight(ctx, palette.glow(note), keyFor(layout, note).center, floor, layout.height * 0.6, 0.6)
-      ctx.globalCompositeOperation = 'source-over'
-    }
-    ctx.restore()
-    ctx.fillStyle = '#6d1426'
-    ctx.fillRect(keyboardX, floor, layout.width, FELT)
+    const colorOf = exact ? undefined : (note: number) => ZONE_NOTES[zoneOf(note)]!
+    this.geometry.keyboard.draw(this.ctx, this.palette, pressed, hint, time, colorOf)
   }
 
   private drawCountdown(left: number, width: number, floor: number, calm: boolean): void {
@@ -541,10 +466,4 @@ export class GameView implements KeySurface {
     ctx.textBaseline = 'middle'
     ctx.fillText(String(seconds), width / 2, floor * 0.55)
   }
-}
-
-/** Immer dieselbe Zufallszahl zwischen 0 und 1 für dieselbe Stelle */
-function random(seed: number): number {
-  const x = Math.sin(seed * 127.1) * 43758.5453
-  return x - Math.floor(x)
 }

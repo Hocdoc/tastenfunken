@@ -25,6 +25,7 @@ const canvas = $<HTMLCanvasElement>('stage')
 const controls = $('controls')
 const picker = $('picker')
 const palettes = $('palettes')
+const games = $('games')
 const colorsButton = $<HTMLButtonElement>('colors')
 const welcome = $('welcome')
 const welcomeText = $('welcome-text')
@@ -124,12 +125,17 @@ palettes.addEventListener('change', (event) => {
   selectPalette(value)
   remember(PALETTE_KEY, value)
 })
-// Das Menü klappt direkt unter seinem Knopf auf.
-palettes.addEventListener('beforetoggle', () => {
-  const button = colorsButton.getBoundingClientRect()
-  palettes.style.setProperty('--below-button', `${button.bottom + 8}px`)
-  palettes.style.right = `${Math.max(12, innerWidth - button.right - 60)}px`
-})
+// Die Menüs klappen direkt unter ihrem Knopf auf.
+for (const [button, menu] of [
+  [colorsButton, palettes],
+  [$('games-button'), games],
+] as const) {
+  menu.addEventListener('beforetoggle', () => {
+    const { bottom, right } = button.getBoundingClientRect()
+    menu.style.setProperty('--below-button', `${bottom + 8}px`)
+    menu.style.right = `${Math.max(12, innerWidth - right - 60)}px`
+  })
+}
 selectPalette(recall(PALETTE_KEY))
 
 // Verbindung zum Klavier
@@ -265,7 +271,7 @@ function updateControls(): void {
   const idle = performance.now() - lastInteraction > HIDE_CONTROLS_AFTER
   const busy = welcome.hidden && voices.all.length > 0
   const focused = controls.querySelector(':focus-visible') !== null
-  const choosing = palettes.matches(':popover-open')
+  const choosing = palettes.matches(':popover-open') || games.matches(':popover-open')
   if (!idle || focused || choosing || !welcome.hidden) document.body.classList.remove('quiet')
   else if (busy) document.body.classList.add('quiet')
 }

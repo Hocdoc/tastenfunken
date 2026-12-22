@@ -1,6 +1,7 @@
 # Ideen
 
-Gesammelt im Dezember 2026. Umgesetzt ist bisher die erste Version des Jump & Run.
+Gesammelt im Dezember 2026. Umgesetzt sind bisher die ersten Versionen
+von „Tastenhüpfer“ und „Klangwunder“.
 
 ## Das adsilent 2 einbinden
 
@@ -131,3 +132,28 @@ Instrument.
 Spielart „Frei“ und ein Lied, eine Welt, Tonhöhe, Halten und Weiterspringen, Münzen,
 Serie und Rekord. Danach mit echten Spielern ausprobieren, ob Sprunggefühl und
 Zeitfenster stimmen, bevor weitere Spielarten dazukommen.
+
+## Klangwunder: Akkorde lassen einen Garten blühen
+
+Die erste Version ist fertig (siehe README): eine Szene, sechs Akkorde, drei Stufen.
+
+- Nutzen: Akkorde schnell greifen, Dur und Moll nebenbei unterscheiden
+- Noch offen: weitere Akkorde (D, A, E, B, g), Akkorde nur nach Gehör erkennen, der
+  Garten spielt eine kurze Melodie vor und man spielt sie nach (Echo-Spiel), Begleitung
+  zu einem bekannten Lied, fertigen Garten als Bild speichern
+
+## Klanggarten
+
+Freies Spiel ohne Aufgabe: tiefe Töne pflanzen Bäume, hohe Blumen, Akkorde ganze Beete.
+Am Ende hat man ein Bild seines Stücks. Kann die Pflanzen aus „Klangwunder“ nutzen.
+
+- Nutzen: Freude am freien Spiel, auch für kleine Kinder
+- Aufwand: klein bis mittel
+
+## Duett
+
+Zwei Leute an einem Klavier, links steuert die eine Figur, rechts die andere. Sie kommen
+nur gemeinsam weiter. Passt als Zwei-Spieler-Modus in den Tastenhüpfer.
+
+- Nutzen: gemeinsam spielen, aufeinander hören
+- Aufwand: mittel

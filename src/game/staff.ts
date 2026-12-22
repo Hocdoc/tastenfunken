@@ -1,6 +1,6 @@
 import { drawLight, type Palette } from '../color'
 import type { Level } from './levels'
-import { engrave, type Rest, type Score, type Sign } from './notation'
+import { engrave, staffStep, type Rest, type Score, type Sign } from './notation'
 import type { Coin, Run } from './run'
 
 /** Umriss des Violinschlüssels nach der gemeinfreien Datei „GClef.svg“ auf Wikimedia Commons */
@@ -81,13 +81,7 @@ export class Staff {
 
     ctx.restore()
 
-    const scale = gap / CLEF_SPACE
-    ctx.save()
-    ctx.translate(10, yOf(4) - CLEF_G * scale)
-    ctx.scale(scale, scale)
-    ctx.fillStyle = `rgb(${INK})`
-    ctx.fill(CLEF)
-    ctx.restore()
+    drawClef(ctx, 10, bottom, gap)
   }
 
   private drawGroup(
@@ -151,6 +145,49 @@ export class Staff {
       }
       ctx.globalAlpha = 1
     })
+  }
+}
+
+/** bottom: unterste Linie. Der Schlüssel umschließt die G-Linie darüber. */
+function drawClef(ctx: CanvasRenderingContext2D, x: number, bottom: number, gap: number): void {
+  const scale = gap / CLEF_SPACE
+  ctx.save()
+  ctx.translate(x, bottom - gap - CLEF_G * scale)
+  ctx.scale(scale, scale)
+  ctx.fillStyle = `rgb(${INK})`
+  ctx.fill(CLEF)
+  ctx.restore()
+}
+
+/** Kurzes Notensystem mit einem Akkord als ganze Noten. found: Tonklassen, die schon erklingen */
+export function drawChordStaff(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  notes: readonly number[],
+  found: ReadonlySet<number>,
+  place: { x: number; y: number; width: number; gap: number },
+): void {
+  const { x, y, width, gap } = place
+  const bottom = y + 4 * gap
+  ctx.fillStyle = `rgba(${INK}, 0.4)`
+  for (let i = 0; i < 5; i++) ctx.fillRect(x, Math.round(y + i * gap), width, 1)
+  drawClef(ctx, x + gap * 0.4, bottom, gap)
+  const center = x + gap * 3 + (width - gap * 3) / 2
+  for (const note of notes) {
+    const step = staffStep(note)
+    const noteY = bottom - ((step - 2) * gap) / 2
+    const lit = found.has(note % 12)
+    if (lit) {
+      ctx.globalCompositeOperation = 'lighter'
+      drawLight(ctx, palette.glow(note), center, noteY, gap * 3, 0.9)
+      ctx.globalCompositeOperation = 'source-over'
+    }
+    ctx.fillStyle = ctx.strokeStyle = lit ? palette.color(note) : `rgb(${INK})`
+    if (step <= 0) ctx.fillRect(center - gap * 1.2, noteY - 0.75, gap * 2.4, 1.5)
+    ctx.lineWidth = gap * 0.26
+    ctx.beginPath()
+    ctx.ellipse(center, noteY, gap * 0.62, gap * 0.38, 0, 0, Math.PI * 2)
+    ctx.stroke()
   }
 }
 

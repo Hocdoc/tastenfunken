@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Akkorde lernen am Klavier: Der richtige Akkord bringt den Garten zum Blühen." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Klangwunder</title>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="icon-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5" /></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4A.8.8 0 0 0 7 4.6Z" /></symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6.1 6.7.9-4.9 4.6 1.2 6.7L12 17.6l-5.9 3.2 1.2-6.7L2.4 9.5l6.7-.9Z" /></symbol>
+      <symbol id="icon-visual" viewBox="0 0 24 24"><path d="M4 11h3v10H4zM8.5 4h3v11h-3zM13 8h3v9h-3zM17.5 2h3v8h-3z" /></symbol>
+      <symbol id="icon-hop" viewBox="0 0 24 24"><path d="M2 19h20v2H2zM5 15a2 2 0 1 1 0 .1M9.5 11a2 2 0 1 1 0 .1M16.5 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" /></symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
+      <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></symbol>
+    </svg>
+
+    <canvas id="stage" role="img" aria-label="Samen schweben in einen nächtlichen Garten und blühen mit dem richtigen Akkord auf"></canvas>
+
+    <header id="controls">
+      <h1>Klangwunder</h1>
+      <p id="score" hidden><span id="points"></span> <span id="series"></span></p>
+      <div class="actions">
+        <p id="status" role="status"></p>
+        <button id="quit" class="icon-button" type="button" title="Spiel beenden (Esc)" hidden><svg class="icon" aria-hidden="true"><use href="#icon-stop" /></svg>Beenden</button>
+        <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
+        <a class="page-link" href="./" title="Zur Visualisierung"><svg class="icon" aria-hidden="true"><use href="#icon-visual" /></svg>Visualisierung</a>
+        <a class="page-link" href="./huepfer.html" title="Zum Spiel Tastenhüpfer"><svg class="icon" aria-hidden="true"><use href="#icon-hop" /></svg>Tastenhüpfer</a>
+        <a class="page-link" href="./#impressum">Impressum</a>
+      </div>
+    </header>
+
+    <main id="menu">
+      <div id="result" hidden>
+        <p id="result-stars" class="stars" role="img"></p>
+        <h2 id="result-title" tabindex="-1"></h2>
+        <p id="result-text"></p>
+        <button id="again" class="primary" type="button">Nochmal</button>
+      </div>
+      <div id="intro">
+        <h2>Wähle ein Level</h2>
+        <p>Spiel, was oben steht, und der Samen blüht auf. Je kräftiger der Anschlag, desto größer die Blüte.</p>
+      </div>
+      <h3 id="other-levels" hidden>Oder wähle ein anderes Level</h3>
+      <ul id="levels"></ul>
+      <div class="options">
+        <label><input id="help" type="checkbox" /> Tasten zeigen</label>
+        <label><input id="notation" type="checkbox" /> Noten zeigen</label>
+      </div>
+      <div id="connection">
+        <p id="midi-help" aria-live="polite"></p>
+        <button id="connect-game" type="button">Klavier verbinden</button>
+      </div>
+      <p class="hint">Ohne Klavier: <span class="has-keyboard">Buchstaben A bis L oder</span> die gezeichneten Tasten.</p>
+    </main>
+
+    <script type="module" src="/src/wonder/main.ts"></script>
+  </body>
+</html>

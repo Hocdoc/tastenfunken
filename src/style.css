@@ -449,7 +449,7 @@ a:focus-visible {
   border-radius: 50%;
 }
 
-#palettes {
+.dropdown {
   /* Auf niedrigen Bildschirmen rückt das Menü so weit hoch, dass es ganz zu sehen ist. */
   --height: min(17.5rem, 100dvh - 1rem);
   position: fixed;
@@ -463,6 +463,22 @@ a:focus-visible {
   background: #1a171b;
   border: 0;
   border-radius: 6px;
+}
+
+#games a {
+  display: block;
+  padding: 0.5rem 0;
+  color: var(--steel);
+  text-decoration: none;
+}
+
+#games strong {
+  display: block;
+  color: var(--ivory);
+}
+
+#games a:hover strong {
+  color: var(--brass);
 }
 
 #palettes legend {

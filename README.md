@@ -46,7 +46,7 @@ Websitedaten löscht, löscht auch die Aufnahmen.
 ## Tastenhüpfer
 
 Jump and Run auf einer eigenen Seite (`huepfer.html`), in der Bedienleiste unter
-„Spiel“. Je höher der Ton, desto höher der Sprung. Halten lässt die Figur schweben,
+„Spiele“. Je höher der Ton, desto höher der Sprung. Halten lässt die Figur schweben,
 ein neuer Ton springt auch in der Luft weiter.
 
 - **Freier Lauf:** Es zählt nur tief, mittel oder hoch. Läuft es gut, wird er schneller.
@@ -57,6 +57,20 @@ sich wie die Tastenhilfe im Menü abschalten.
 
 Sterne und Rekorde liegen im `localStorage`, die Farben kommen aus der Visualisierung.
 Neue Lieder stehen in `src/game/levels.ts`, die Spielregeln in `src/game/run.ts`.
+
+## Klangwunder
+
+Akkorde lernen, ebenfalls unter „Spiele“ (`klangwunder.html`). Samen schweben in einen
+nächtlichen Garten. Wer den angezeigten Ton oder Akkord spielt, bringt sie zum Blühen:
+Dur als offene Blüten, Moll als leuchtende Glocken. Mit jeder Blüte wird es heller.
+
+- **Drei Stufen:** einzelne Töne, zwei Töne, Dreiklänge (C, F, G, a, d, e)
+- Oktave und Umkehrung sind frei, Töne dürfen auch kurz nacheinander kommen
+- Kräftiger Anschlag ergibt größere Blüten, wer mehr Zeit braucht, bekommt sie
+
+Akkorde und Stufen stehen in `src/wonder/chords.ts`, die Spielregeln in
+`src/wonder/garden.ts`. Menü, Klavierverbindung und Klaviatur teilen sich beide Spiele
+in `src/game/shell.ts` und `src/game/keyboard.ts`.
 
 ## Neue Visualisierung
 
