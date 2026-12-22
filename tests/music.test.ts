@@ -27,6 +27,7 @@ test('benennt Akkorde, auch in Umkehrung', () => {
   expect(chordName([64, 67, 72])).toBe('C-Dur')
   expect(chordName([57, 60, 64])).toBe('a-Moll')
   expect(chordName([55, 59, 62, 65])).toBe('G7')
+  expect(chordName([54, 57, 61])).toBe('f#-Moll')
   expect(chordName([60, 61, 62])).toBeNull()
   expect(chordName([60, 67])).toBeNull()
 })

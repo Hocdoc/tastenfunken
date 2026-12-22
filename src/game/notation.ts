@@ -1,7 +1,6 @@
+import { NOTE_NAMES } from '../chord'
 import type { Level, Tone } from './levels'
 
-/** Alle Lieder des Spiels stehen in Tonarten mit Kreuzen, daher Dis statt Es. */
-export const SHARP_NAMES = ['C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'Ais', 'H']
 const STEPS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
 /** Stufe der Mittellinie (H4). Ab hier zeigen die Hälse nach unten. */
 const MIDDLE = 6
@@ -12,7 +11,7 @@ export function staffStep(note: number): number {
 }
 
 export function isSharp(note: number): boolean {
-  return SHARP_NAMES[note % 12]!.length > 1
+  return NOTE_NAMES[note % 12]!.length > 1
 }
 
 export interface Sign {

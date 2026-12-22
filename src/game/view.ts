@@ -1,3 +1,4 @@
+import { NOTE_NAMES } from '../chord'
 import { ACCENT, drawLight, radial, type Palette } from '../color'
 import type { Key } from '../keyboard-layout'
 import type { KeySurface } from '../play-input'
@@ -6,7 +7,6 @@ import { drawFinger } from './fingers'
 import { RISE } from './jump'
 import { fitCanvas, FONT, GameKeyboard } from './keyboard'
 import { HIGHEST } from './levels'
-import { SHARP_NAMES } from './notation'
 import { fold, heightOf, zoneOf, type Coin, type Run } from './run'
 import { drawRunner } from './runner'
 import { drawAurora, drawStars, Pace, random } from './sky'
@@ -408,9 +408,9 @@ export class GameView implements KeySurface {
         ctx.stroke()
       }
       if (run.level.exact) {
-        const name = SHARP_NAMES[coin.note % 12]!
+        const name = NOTE_NAMES[coin.note % 12]!
         ctx.fillStyle = '#140b12'
-        ctx.font = `700 ${size * (name.length > 1 ? 0.8 : 1.15)}px ${FONT}`
+        ctx.font = `700 ${size * (name.length > 1 ? 0.95 : 1.15)}px ${FONT}`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(name, x, y + size * 0.06)

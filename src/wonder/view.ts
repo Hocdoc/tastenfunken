@@ -1,7 +1,7 @@
+import { NOTE_NAMES } from '../chord'
 import { drawLight, type Palette } from '../color'
 import { drawFinger } from '../game/fingers'
 import { fitCanvas, FONT, GameKeyboard } from '../game/keyboard'
-import { SHARP_NAMES } from '../game/notation'
 import { drawAurora, drawStars, Pace, random } from '../game/sky'
 import { drawChordStaff } from '../game/staff'
 import type { Key } from '../keyboard-layout'
@@ -268,7 +268,7 @@ export class GardenView implements KeySurface {
   }
 
   private shortName({ chord, tones }: Seed): string {
-    return tones.length === 1 ? SHARP_NAMES[tones[0]! % 12]! : chord.short
+    return tones.length === 1 ? NOTE_NAMES[tones[0]! % 12]! : chord.short
   }
 
   private taskHeight(): number {
@@ -284,7 +284,7 @@ export class GardenView implements KeySurface {
     const color = plantColor(seed.chord)
     const single = seed.tones.length === 1
     const name = single ? `Spiel ein ${this.shortName(seed)}` : seed.chord.name
-    const tones = single ? [] : seed.tones.map((tone, i) => ({ tone, label: SHARP_NAMES[tone % 12]!, finger: CHORD_FINGERS[i]! }))
+    const tones = single ? [] : seed.tones.map((tone, i) => ({ tone, label: NOTE_NAMES[tone % 12]!, finger: CHORD_FINGERS[i]! }))
     const badge = height * 0.11
     const badgeSpace = fingers ? badge * 2.3 : 0
     const next = garden.upcoming

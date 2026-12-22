@@ -1,8 +1,8 @@
 /** Tonklassen in Quinten geordnet, mit C beginnend. */
 export const FIFTHS = Array.from({ length: 12 }, (_, i) => (i * 7) % 12)
 
-/** Deutsche Notennamen, Index: Tonklasse. */
-export const NOTE_NAMES = ['C', 'Des', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H']
+/** Notennamen mit Kreuz und deutschem H, Index: Tonklasse. */
+export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H']
 
 const minor = (name: string) => name.toLowerCase()
 

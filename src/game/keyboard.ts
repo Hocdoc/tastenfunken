@@ -1,8 +1,8 @@
+import { NOTE_NAMES } from '../chord'
 import { drawLight, type Palette } from '../color'
 import { createLayout, keyAt, keyFor, type Key, type KeyboardLayout } from '../keyboard-layout'
 import { drawFinger, drawHand, type Finger } from './fingers'
 import { HIGHEST, LOWEST } from './levels'
-import { SHARP_NAMES } from './notation'
 
 const FELT = 4
 /** So viel Platz neben der Klaviatur braucht das Bild der Hand. */
@@ -96,7 +96,7 @@ export class GameKeyboard {
           ctx.font = `600 ${Math.min(17, key.width * 0.34)}px ${FONT}`
           ctx.textAlign = 'center'
           ctx.textBaseline = 'alphabetic'
-          ctx.fillText(SHARP_NAMES[key.note % 12]!, key.center, y + keyHeight - 9)
+          ctx.fillText(NOTE_NAMES[key.note % 12]!, key.center, y + keyHeight - 9)
         }
       }
     }
