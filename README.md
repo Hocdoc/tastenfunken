@@ -27,7 +27,7 @@ Handy daher nicht.
 
 ## Bedienung
 
-- Visualisierung oben wählen oder mit den Zifferntasten 1 bis 5, voreingestellt ist das Notenband
+- Visualisierung oben wählen oder mit den Zifferntasten 1 bis 6, voreingestellt ist das Notenband
 - Ohne Klavier: Buchstaben A bis L (mit Umschalttaste lauter) oder die gezeichneten Tasten
 - Die Bedienleiste verschwindet beim Spielen und kommt bei Mausbewegung oder Tippen zurück
 
@@ -38,8 +38,9 @@ Wiedergabe und das Spiel ohne Klavier berechnet sie einen einfachen Klavierklang
 
 ## Aufnahmen
 
-„Aufnehmen“ hält Anschläge und Pedal fest, keinen Ton. Gespeichert wird im
-`localStorage` des Browsers. Wer die Websitedaten löscht, löscht auch die Aufnahmen.
+Der rote Punkt startet und beendet die Aufnahme. Sie hält Anschläge und Pedal
+fest, keinen Ton. Gespeichert wird im `localStorage` des Browsers. Wer die
+Websitedaten löscht, löscht auch die Aufnahmen.
 
 ## Neue Visualisierung
 

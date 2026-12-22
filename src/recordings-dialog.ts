@@ -1,3 +1,4 @@
+import { createIcon, setLabel } from './icon'
 import { recordingStore, type Recording } from './recording'
 
 const dateFormat = new Intl.DateTimeFormat('de-AT', { dateStyle: 'medium', timeStyle: 'short' })
@@ -72,7 +73,9 @@ export class RecordingsDialog {
 
     const play = document.createElement('button')
     play.type = 'button'
-    play.textContent = 'Abspielen'
+    play.className = 'play-button'
+    play.append(createIcon('play'))
+    setLabel(play, 'Abspielen')
     // Sonst bekäme das Namensfeld den Fokus und am Handy ginge die Tastatur auf.
     play.autofocus = true
     play.addEventListener('click', () => {
@@ -82,12 +85,18 @@ export class RecordingsDialog {
 
     const remove = document.createElement('button')
     remove.type = 'button'
-    remove.className = 'quiet-button'
-    remove.textContent = 'Löschen'
+    remove.className = 'remove-button'
+    const offer = () => {
+      delete remove.dataset.asked
+      remove.replaceChildren(createIcon('trash'))
+      setLabel(remove, 'Löschen')
+    }
+    offer()
     remove.addEventListener('click', () => {
       if (!remove.dataset.asked) {
         remove.dataset.asked = 'yes'
         remove.textContent = 'Endgültig löschen'
+        setLabel(remove, 'Endgültig löschen')
         return
       }
       if (recording === this.unsaved) this.unsaved = null
@@ -96,10 +105,7 @@ export class RecordingsDialog {
       this.dialog.querySelector<HTMLElement>('form button')!.focus()
     })
     // Wer es sich anders überlegt, soll nicht versehentlich löschen.
-    remove.addEventListener('blur', () => {
-      delete remove.dataset.asked
-      remove.textContent = 'Löschen'
-    })
+    remove.addEventListener('blur', offer)
 
     row.append(name, details, play, remove)
     return row

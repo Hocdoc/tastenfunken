@@ -9,6 +9,16 @@
     <title>Tastenfunken</title>
   </head>
   <body>
+    <svg hidden>
+      <symbol id="icon-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" /></symbol>
+      <symbol id="icon-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5" /></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4A.8.8 0 0 0 7 4.6Z" /></symbol>
+      <symbol id="icon-list" viewBox="0 0 24 24"><path d="M3 5h12v2H3zM3 11h12v2H3zM3 17h7v2H3zM18 5h3v2h-1v9.5a2.8 2.8 0 1 1-2-2.7Z" /></symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-.9 11a1 1 0 0 1-1 1H7.9a1 1 0 0 1-1-1zm3.5 2 .4 8h1.5l-.3-8zm3.4 0-.3 8h1.5l.4-8z" fill-rule="evenodd" /></symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></symbol>
+      <symbol id="icon-shrink" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></symbol>
+    </svg>
+
     <canvas id="stage" role="img" aria-label="Visualisierung der gespielten Töne über einer Klaviatur"></canvas>
 
     <header id="controls">
@@ -19,11 +29,11 @@
       <div class="actions">
         <p id="status" role="status"></p>
         <button id="connect-again" type="button" hidden>Klavier verbinden</button>
-        <button id="stop" type="button" hidden>Wiedergabe beenden</button>
-        <button id="record" type="button"><span class="dot" aria-hidden="true"></span><span id="record-label">Aufnehmen</span></button>
-        <button id="show-recordings" type="button">Meine Aufnahmen</button>
-        <button id="demo" type="button">Demo</button>
-        <button id="fullscreen" type="button">Vollbild</button>
+        <button id="stop" class="icon-button" type="button" aria-label="Wiedergabe beenden" title="Wiedergabe beenden" hidden><svg class="icon" aria-hidden="true"><use href="#icon-stop" /></svg></button>
+        <button id="record" class="icon-button" type="button" aria-label="Aufnehmen" title="Aufnehmen"><svg class="icon" aria-hidden="true"><use href="#icon-record" /></svg><span id="record-time" hidden></span></button>
+        <button id="show-recordings" class="icon-button" type="button" aria-label="Meine Aufnahmen" title="Meine Aufnahmen"><svg class="icon" aria-hidden="true"><use href="#icon-list" /></svg></button>
+        <button id="demo" class="icon-button" type="button" title="Demo abspielen"><svg class="icon" aria-hidden="true"><use href="#icon-play" /></svg>Demo</button>
+        <button id="fullscreen" class="icon-button" type="button" aria-label="Vollbild" title="Vollbild"><svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg></button>
         <button id="show-imprint" type="button">Impressum</button>
       </div>
     </header>
@@ -38,7 +48,7 @@
     <dialog id="recordings" aria-labelledby="recordings-title" closedby="any">
       <h2 id="recordings-title">Meine Aufnahmen</h2>
       <p id="recordings-notice" role="status"></p>
-      <p id="recordings-empty">Noch keine Aufnahme. Klick auf „Aufnehmen“ und spiel los, die Stille vor dem ersten Ton wird weggeschnitten.</p>
+      <p id="recordings-empty">Noch keine Aufnahme. Klick oben auf den roten Punkt und spiel los, die Stille vor dem ersten Ton wird weggeschnitten.</p>
       <ul id="recordings-list"></ul>
       <p class="fine-print">Aufnahmen liegen nur in diesem Browser auf diesem Gerät.</p>
       <form method="dialog">

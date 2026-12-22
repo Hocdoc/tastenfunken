@@ -1,5 +1,6 @@
 import { Aurora } from './aurora'
 import { Fifths } from './fifths'
+import { Names } from './names'
 import { Ribbons } from './ribbons'
 import { Sparks } from './sparks'
 import { Strings } from './strings'
@@ -12,4 +13,5 @@ export const VISUALS: readonly VisualDefinition[] = [
   { id: 'saiten', name: 'Saiten', create: () => new Strings() },
   { id: 'quintenkreis', name: 'Quintenkreis', create: () => new Fifths() },
   { id: 'nordlicht', name: 'Nordlicht', create: () => new Aurora() },
+  { id: 'notenname', name: 'Notenname', create: () => new Names() },
 ]

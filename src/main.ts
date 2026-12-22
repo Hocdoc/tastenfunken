@@ -1,6 +1,7 @@
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
 import { createDemo } from './demo'
+import { setIcon, setLabel } from './icon'
 import { parseMidi, type MidiMessage } from './midi-message'
 import { listenToComputerKeyboard, listenToPointer } from './play-input'
 import { Player, type TimedMessage } from './player'
@@ -29,7 +30,7 @@ const status = $('status')
 const demoButton = $<HTMLButtonElement>('demo')
 const stopButton = $<HTMLButtonElement>('stop')
 const recordButton = $<HTMLButtonElement>('record')
-const recordLabel = $('record-label')
+const recordTime = $('record-time')
 const fullscreenButton = $<HTMLButtonElement>('fullscreen')
 
 const now = () => performance.now() / 1000
@@ -170,7 +171,9 @@ function updateButtons(): void {
   stopButton.hidden = !player
   demoButton.hidden = recordButton.hidden = player !== null
   document.body.classList.toggle('recording', recorder !== null)
-  recordLabel.textContent = recorder ? 'Aufnahme beenden' : 'Aufnehmen'
+  recordTime.hidden = recorder === null
+  setIcon(recordButton, recorder ? 'stop' : 'record')
+  setLabel(recordButton, recorder ? 'Aufnahme beenden' : 'Aufnehmen')
 }
 
 demoButton.addEventListener('click', () => {
@@ -221,7 +224,9 @@ fullscreenButton.addEventListener('click', () => {
   void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
 })
 document.addEventListener('fullscreenchange', () => {
-  fullscreenButton.textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild'
+  const full = document.fullscreenElement !== null
+  setIcon(fullscreenButton, full ? 'shrink' : 'expand')
+  setLabel(fullscreenButton, full ? 'Vollbild beenden' : 'Vollbild')
 })
 
 $('show-imprint').addEventListener('click', () => $<HTMLDialogElement>('imprint').showModal())
@@ -255,8 +260,8 @@ function frame(): void {
   synth.update(time)
   voices.update(time, dt)
   if (recorder) {
-    const label = `Aufnahme beenden ${formatDuration(time - recordingSince)}`
-    if (recordLabel.textContent !== label) recordLabel.textContent = label
+    const elapsed = formatDuration(time - recordingSince)
+    if (recordTime.textContent !== elapsed) recordTime.textContent = elapsed
   }
   stage.draw(visual, voices.all, time, dt)
   updateControls()

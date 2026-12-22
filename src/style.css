@@ -112,7 +112,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 1.25rem;
+  gap: 0 0.75rem;
   margin-left: auto;
 }
 
@@ -203,7 +203,7 @@ button:focus-visible {
 
 @media (max-width: 640px) {
   .actions {
-    gap: 0 1rem;
+    gap: 0 0.5rem;
   }
 
   #picker {
@@ -268,13 +268,27 @@ dialog button {
   border-radius: 4px;
 }
 
-.dot {
-  display: inline-block;
-  width: 0.65em;
-  height: 0.65em;
-  margin-right: 0.45em;
-  background: #ff4242;
-  border-radius: 50%;
+.icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: currentColor;
+}
+
+.actions .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: var(--target);
+  text-decoration: none;
+}
+
+.icon-button:hover {
+  color: var(--brass);
+}
+
+#record .icon {
+  color: #ff4242;
 }
 
 #record {
@@ -358,12 +372,38 @@ dialog button {
   grid-row: 1 / span 2;
 }
 
-#recordings-list .quiet-button {
+#recordings-list .play-button,
+#recordings-list .remove-button {
+  display: grid;
+  place-items: center;
+  min-width: max(var(--target), 2.5rem);
+  min-height: max(var(--target), 2.5rem);
   padding: 0;
-  color: var(--steel);
   border: 0;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+}
+
+#recordings-list .play-button {
+  color: var(--night);
+  background: var(--brass);
+  border-radius: 50%;
+}
+
+#recordings-list .play-button:hover {
+  background: var(--ivory);
+}
+
+#recordings-list .remove-button {
+  color: var(--steel);
+}
+
+#recordings-list .remove-button:hover {
+  color: var(--ivory);
+}
+
+#recordings-list .remove-button[data-asked] {
+  padding: 0 0.75rem;
+  color: #ff8a80;
+  border: 1px solid;
 }
 
 .fine-print {
@@ -372,23 +412,6 @@ dialog button {
 
 #recordings form {
   margin-top: 1rem;
-}
-
-@media (max-width: 480px) {
-  #recordings-list li {
-    grid-template-columns: auto auto 1fr;
-  }
-
-  #recordings-list input,
-  #recordings-list span {
-    grid-column: 1 / -1;
-  }
-
-  #recordings-list button {
-    grid-row: 3;
-    justify-self: start;
-    margin-top: 0.5rem;
-  }
 }
 
 .visually-hidden {
