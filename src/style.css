@@ -1,0 +1,244 @@
+:root {
+  --night: #10193e;
+  --dusk: #1d2b66;
+  --ivory: #f4ecd8;
+  --steel: #c3cdec;
+  --brass: #ffc24a;
+  --target: 32px;
+
+  color-scheme: dark;
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  background: var(--night);
+  color: var(--ivory);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  /* Höhe der gezeichneten Klaviatur, siehe Stage.measure */
+  padding-bottom: calc(max(52px, min(11.5vw, 24dvh)) + 5px);
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#controls {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem clamp(0.75rem, 2.5vw, 2rem);
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0.75rem
+    max(1.25rem, env(safe-area-inset-left));
+  transition: opacity 0.5s;
+}
+
+.quiet #controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.quiet {
+  cursor: none;
+}
+
+h1 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+#picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+#picker label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--steel);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+#picker label:hover {
+  color: var(--ivory);
+}
+
+#picker label:has(:checked) {
+  color: var(--ivory);
+  font-weight: 600;
+  border-color: var(--brass);
+}
+
+#picker label:has(:focus-visible) {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
+
+#picker input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  margin-left: auto;
+}
+
+#status {
+  color: var(--steel);
+}
+
+#status.connected {
+  color: var(--brass);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
+
+.actions button {
+  min-height: var(--target);
+  padding: 0;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: rgb(195 205 236 / 0.45);
+  text-underline-offset: 0.3em;
+}
+
+.actions button:hover {
+  text-decoration-color: var(--brass);
+}
+
+#welcome {
+  position: relative;
+  align-self: center;
+  max-width: 36rem;
+  padding: 0 max(1.25rem, env(safe-area-inset-right)) 0 max(1.25rem, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+#welcome button {
+  pointer-events: auto;
+}
+
+h2 {
+  font-size: clamp(2.25rem, 1.4rem + 4vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+#welcome-text {
+  margin-top: 1.25rem;
+  font-size: 1.1875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+#connect {
+  margin-top: 1.5rem;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--night);
+  background: var(--brass);
+  border: 0;
+  border-radius: 4px;
+}
+
+#connect:hover {
+  background: var(--ivory);
+}
+
+.hint {
+  margin-top: 1.5rem;
+  color: var(--steel);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+@media (pointer: coarse) {
+  .has-keyboard {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .actions {
+    gap: 0 1rem;
+  }
+
+  #picker {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-height: 480px) {
+  h2 {
+    font-size: 1.75rem;
+  }
+
+  #welcome-text,
+  #connect,
+  .hint {
+    margin-top: 0.625rem;
+    font-size: 1rem;
+  }
+
+  #connect {
+    min-height: 44px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

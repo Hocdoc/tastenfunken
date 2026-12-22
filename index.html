@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#10193e" />
+    <meta name="description" content="Macht dein Klavierspiel sichtbar, live über MIDI." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Tastenfunken</title>
+  </head>
+  <body>
+    <canvas id="stage" role="img" aria-label="Visualisierung der gespielten Töne über einer Klaviatur"></canvas>
+
+    <header id="controls">
+      <h1>Tastenfunken</h1>
+      <fieldset id="picker">
+        <legend class="visually-hidden">Visualisierung</legend>
+      </fieldset>
+      <div class="actions">
+        <p id="status" role="status"></p>
+        <button id="connect-again" type="button" hidden>Klavier verbinden</button>
+        <button id="demo" type="button">Demo ansehen</button>
+        <button id="fullscreen" type="button">Vollbild</button>
+      </div>
+    </header>
+
+    <main id="welcome">
+      <h2>Mach dein Spiel sichtbar</h2>
+      <p id="welcome-text" aria-live="polite"></p>
+      <button id="connect" type="button">Klavier verbinden</button>
+      <p class="hint">Kein Klavier zur Hand? Spiel <span class="has-keyboard">mit den Buchstaben A bis L oder</span> auf den gezeichneten Tasten unten.</p>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
